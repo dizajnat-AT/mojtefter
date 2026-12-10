@@ -1225,7 +1225,12 @@ document.addEventListener('visibilitychange',()=>{
 applyTheme();render();
 if(S.pin)lockOpen('unlock');
 setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),450)},700);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    // pri svakom povratku u aplikaciju proveri da li postoji nova verzija
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  // kad stigne nova verzija, učitaj je odmah (samo ako je stara već radila)
+  if(navigator.serviceWorker.controller){let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(done)return;done=true;location.reload()})}}
 }
 </script>
 </body>

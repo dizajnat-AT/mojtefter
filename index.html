@@ -82,6 +82,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .av .i{width:18px;height:18px}
 .av.red{background:var(--red-soft);color:var(--red)}.av.green{background:var(--green-soft);color:var(--green)}.av.amber{background:var(--amber-soft);color:var(--amber)}.av.grey{background:var(--surface2);color:var(--sub)}
 .p-solid{background:var(--red);color:#fff;letter-spacing:.04em;font-weight:600}
+.coop{margin:8px 0 4px}.coop .sh{margin-top:16px}
 .pill{display:inline-block;font-size:12px;font-weight:500;line-height:16px;padding:2px 8px;border-radius:6px;white-space:nowrap;margin-top:2px}
 .p-red{background:var(--red-soft);color:var(--red)}.p-green{background:var(--green-soft);color:var(--green)}.p-amber{background:var(--amber-soft);color:var(--amber)}.p-grey{background:var(--surface2);color:var(--sub)}
 .pos{color:var(--green)}.neg{color:var(--red)}
@@ -587,7 +588,7 @@ const telHref=p=>'tel:'+p.replace(/[^\d+]/g,'');
 const intl=p=>{let n=p.replace(/[^\d+]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);else if(n.startsWith('0'))n='+381'+n.slice(1);else if(!n.startsWith('+'))n='+'+n;return n};
 function coopCard(c){
   const st=clientState(c),cp=curPause(c),op=openPause(c);let txt,btns;
-  const b=(v,l)=>`<button class="btn sm sec" data-act="sheet" data-v="${v}" data-id="${c.id}">${l}</button>`;
+  const b=(v,l)=>`<button type="button" class="btn sm sec" data-act="sheet" data-v="${v}" data-id="${c.id}">${l}</button>`;
   if(st==='zavrseno'){txt=`Završena · poslednji mesec ${mL(c.end)}`;btns=b('reopen','Vrati')}
   else if(st==='pauza'){txt=`Pauzirana od ${mL(cp.from)}${cp.to?` · nastavlja od ${mL(addM(cp.to,1))}`:''}`;btns=b('resume','Nastavi')+b('endc','Završi')}
   else{txt=`Aktivna od ${mL(c.start)}${op?` · pauza od ${mL(op.from)}`:''}${c.end?` · do ${mL(c.end)}`:''}`;btns=(op?b('resume','Nastavi'):b('pause','Pauziraj'))+b('endc','Završi')}
@@ -614,7 +615,6 @@ function viewClient(id){
     ${c.note?`<p class="s" style="margin:16px 0 0;font-size:14px"><b style="font-weight:500;color:var(--ink)">Usluga:</b> ${esc(c.note)}</p>`:''}
   </div>
   <div class="acts"><button class="btn" data-act="sheet" data-v="pay" data-client="${id}">${ic('cash')} Uplata</button><button class="btn sec" data-act="sheet" data-v="job" data-client="${id}">${ic('plus')} ${c.type==='stalni'?'Dodatni posao':'Novi posao'}</button></div>
-  ${c.type==='stalni'?coopCard(c):''}
   <div class="sh"><h3>Istorija</h3><span class="s">dodirni stavku za izmenu</span></div>
   <div class="card">${ch.map(chargeRow).join('')||`<div class="empty">${c.type==='stalni'?'Prvo zaduženje stiže kad prođe prvi mesec rada':'Dodaj prvi posao za ovog klijenta'}</div>`}</div>`;
 }
@@ -856,6 +856,7 @@ const SH={
     ${d.id?'':`<div class="two"><label class="f"><span>Trenutni dug (${sym()})</span><input name="debt" type="number" inputmode="decimal" min="0" step="any"></label></div><p class="hint2">Dug nema rok, otplaćuje se uplatama kad stignu.</p>`}
     <label class="f"><span>Usluga</span><textarea name="note">${esc(c.note)}</textarea></label>
     <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
+    ${d.id&&c.type==='stalni'?`<div class="coop">${coopCard(c)}</div>`:''}
     ${d.id?`<button type="button" class="danger" data-act="delclient" data-id="${d.id}">${ic('trash')} Obriši klijenta</button>`:''}</form>`;
   },
   pause:d=>coopForm('pause',d.id,'Pauziraj saradnju','Za mesece pauze ne upisuje se dugovanje. Saradnju nastavljaš kad hoćeš.','Prvi mesec bez rada',CUR,'Pauziraj'),

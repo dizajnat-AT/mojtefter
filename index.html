@@ -481,7 +481,7 @@ function agenda(){
   S.charges.forEach(c=>{
     const cl=clientById(c.clientId);if(!cl||c.amount<=0)return;const o=openOf(c),lp=lastPay(c);
     if(o>0&&!c.noDue&&c.dueDate<=end)items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+cl.name,sub:`${fmt(o)}${paidOf(c)>0?' preostalo':''} · ${chLabel(c)}`,done:false,doneOn:null,chargeId:c.id});
-    else if(o<=0&&(c.dueDate.startsWith(CUR)||lp===TODAY))items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+cl.name,sub:`${fmt(c.amount)} · legla ${dS(lp||c.dueDate)}`,done:true,doneOn:lp||null,chargeId:c.id});
+    else if(o<=0&&(c.dueDate.startsWith(CUR)||lp===TODAY))items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+cl.name,sub:`${fmt(c.amount)} · plaćeno ${dS(lp||c.dueDate)}`,done:true,doneOn:lp||null,chargeId:c.id});
   });
   S.reminders.forEach(r=>{
     if(r.done)items.push({key:'rem-'+r.id,type:'obaveza',date:r.doneDate||r.date,title:r.title,sub:r.note||'',done:true,doneOn:r.doneDate,remId:r.id});
@@ -493,7 +493,7 @@ function agenda(){
 }
 const dailyItems=items=>items.filter(x=>(!x.done&&x.date<=TODAY)||x.doneOn===TODAY).sort((a,b)=>(a.done-b.done)||((a.type!=='obaveza')-(b.type!=='obaveza')));
 const TYPE={faktura:['Faktura','var(--amber)'],rashod:['Rashod','var(--red)'],naplata:['Naplata','var(--green)'],obaveza:['Obaveza','var(--sub)']};
-const DONE_L={faktura:'Poslato',rashod:'Plaćeno',naplata:'Leglo',obaveza:'Urađeno'};
+const DONE_L={faktura:'Poslato',rashod:'Plaćeno',naplata:'Plaćeno',obaveza:'Urađeno'};
 function agRow(x){
   const late=!x.done&&x.date<TODAY?diffD(x.date,TODAY):0,[lab,col]=TYPE[x.type];
   const right=x.done?`${x.doneOn&&x.doneOn!==TODAY?`<div class="s">${dS(x.doneOn)}</div>`:''}<span class="pill p-green">${DONE_L[x.type]}</span>`
@@ -578,7 +578,7 @@ function chargeRow(x){
   else if(isOld(x))pill='<span class="pill p-solid">STARI DUG</span>';
   else if(st==='kasni')pill=`<span class="pill p-red">kasni ${diffD(x.dueDate,TODAY)} d</span>`;
   else pill=`<span class="pill p-amber">${p>0?'delimično':'za naplatu'}</span>`;
-  const sub=st==='placeno'&&!x.void?`Legla ${dS(lastPay(x))}`:`${x.noDue?'Bez roka':'Rok '+dS(x.dueDate)}${p>0?' · plaćeno '+fmt(p):''}`;
+  const sub=st==='placeno'&&!x.void?`Plaćeno ${dS(lastPay(x))}`:`${x.noDue?'Bez roka':'Rok '+dS(x.dueDate)}${p>0?' · plaćeno '+fmt(p):''}`;
   const changed=x.kind==='stalni'&&!x.void&&c&&x.amount!==c.amount;
   return `<button class="it" data-act="charge" data-id="${x.id}"><div class="av ${x.void?'grey':st==='placeno'?'green':st==='kasni'?'red':'amber'}">${ic(st==='placeno'?'check':st==='kasni'?'alert':'clock')}</div>
   <div class="tx"><div class="t">${x.kind==='stalni'?'Mesečno · '+mName(x.period):esc(x.desc)}${changed?' <span class="pill p-grey">izmenjeno</span>':''}</div><div class="s">${sub}</div></div>
@@ -635,7 +635,7 @@ function upRowIn(c){
   const o=openOf(c),done=o<=0,lt=!done&&isLate(c)?diffD(c.dueDate,TODAY):0,cl=clientById(c.clientId);
   return `<div class="it ${done?'done':''}"><button class="chk ${done?'on':''}" data-act="${done?'charge':'sheet'}" data-v="pay" data-charge="${c.id}" data-id="${c.id}" aria-label="${done?'Detalji uplate':'Evidentiraj uplatu'}">${ic('check')}</button>
   <button class="tx" data-act="charge" data-id="${c.id}"><div class="t">${esc(cl.name)}</div><div class="s">${esc(chLabel(c))}${paidOf(c)>0&&!done?' · ostatak':''}</div></button>
-  <div class="amt"><span class="${done?'':'pos'}">${fmt(done?c.amount:o)}</span><div class="s">${done?'leglo':c.noDue?'bez roka':c.dueDate===TODAY?'danas':dS(c.dueDate)}</div>${lt?`<span class="pill p-red">${lt} d</span>`:''}</div></div>`;
+  <div class="amt"><span class="${done?'':'pos'}">${fmt(done?c.amount:o)}</span><div class="s">${done?'plaćeno':c.noDue?'bez roka':c.dueDate===TODAY?'danas':dS(c.dueDate)}</div>${lt?`<span class="pill p-red">${lt} d</span>`:''}</div></div>`;
 }
 /* sve stavke jednog meseca za kalendar: fakture, rashodi, uplate i ručne obaveze */
 function calItems(m){
@@ -818,7 +818,7 @@ const SH={
     const opts=openCharges().filter(c=>!d.client||c.clientId===d.client).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
     if(!opts.length)return `<h2>Uplata</h2><p class="lead">Nema otvorenih dugovanja${d.client?' za ovog klijenta':''}. Prvo dodaj posao ili sačekaj sledeći obračun.</p><button class="btn full" data-act="sheet" data-v="job" ${d.client?`data-client="${d.client}"`:''}>${ic('plus')} Dodaj posao</button>`;
     const sel=chargeById(d.charge)&&openOf(chargeById(d.charge))>0?d.charge:opts[0].id;
-    return `<form data-form="pay" novalidate><h2>Evidentiraj uplatu</h2><p class="lead">Novac je legao na račun.</p>
+    return `<form data-form="pay" novalidate><h2>Evidentiraj uplatu</h2><p class="lead">Klijent je platio.</p>
     <label class="f"><span>Za šta je uplata</span><select name="charge" id="paych">${opts.map(c=>`<option value="${c.id}" data-open="${openOf(c)}" ${c.id===sel?'selected':''}>${esc(clientById(c.clientId).name)} · ${esc(chLabel(c))} · ${fmt(openOf(c))}</option>`).join('')}</select></label>
     <div class="two"><label class="f"><span>Iznos (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any"></label><label class="f"><span>Datum uplate</span><input name="date" type="date"><small class="hint">Prazno je danas</small></label></div>
     <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj uplatu</button></form>`;
@@ -924,7 +924,7 @@ const SH={
     const x=chargeById(d.id);if(!x)return '<p class="lead">Stavka ne postoji.</p>';const c=clientById(x.clientId),o=openOf(x);
     return `<h2>${esc(c.name)}</h2><p class="lead">${x.kind==='stalni'?'Rad u '+mLoc(x.period):esc(x.desc)} · ${x.noDue?'bez roka':'rok '+dS(x.dueDate)}</p>
     <div class="grp"><span>Uplate</span><span>${fmt(paidOf(x))} od ${fmt(x.amount)}</span></div>
-    <div class="card">${x.payments.map((p,i)=>`<div class="it"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${fmt(p.amount)}</div><div class="s">legla ${dS(p.date)}</div></div><button class="icon-btn" data-act="delpay" data-id="${x.id}" data-i="${i}" aria-label="Obriši uplatu">${ic('trash')}</button></div>`).join('')||'<div class="empty">Još nema uplata</div>'}</div>
+    <div class="card">${x.payments.map((p,i)=>`<div class="it"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${fmt(p.amount)}</div><div class="s">plaćeno ${dS(p.date)}</div></div><button class="icon-btn" data-act="delpay" data-id="${x.id}" data-i="${i}" aria-label="Obriši uplatu">${ic('trash')}</button></div>`).join('')||'<div class="empty">Još nema uplata</div>'}</div>
     ${o>0?`<button class="btn full" data-act="sheet" data-v="pay" data-charge="${x.id}" style="margin-bottom:16px">${ic('cash')} Evidentiraj uplatu · ${fmt(o)}</button>`:''}
     <form data-form="chargeamt" data-id="${x.id}" novalidate>
       ${x.kind!=='stalni'?`<label class="f"><span>Opis</span><input name="desc" value="${esc(x.desc)}"></label>`:''}

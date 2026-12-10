@@ -86,6 +86,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .hx .amt{margin-right:4px}.hx svg{transition:transform .2s var(--ease);color:var(--muted)}.hx.on svg{transform:rotate(90deg)}
 .hx-body{background:var(--surface2);border-radius:10px;margin:0 0 8px}.hx-body .it{padding-left:12px;padding-right:12px}
 .mdpay{margin-top:16px}
+.defs-btn{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:24px;width:100%}
 .pill{display:inline-block;font-size:12px;font-weight:500;line-height:16px;padding:2px 8px;border-radius:6px;white-space:nowrap;margin-top:2px}
 .p-red{background:var(--red-soft);color:var(--red)}.p-green{background:var(--green-soft);color:var(--green)}.p-amber{background:var(--amber-soft);color:var(--amber)}.p-grey{background:var(--surface2);color:var(--sub)}
 .pos{color:var(--green)}.neg{color:var(--red)}
@@ -746,7 +747,7 @@ function viewFin(){
   return `${head}<div class="sum"><div><small>Za plaćanje do kraja meseca</small><b>${tot(all)}</b></div><div style="text-align:right"><small>Kasni ili danas</small><b class="sm2 ${late.length||today.length?'neg':''}">${tot([...late,...today])}</b></div></div>
   ${grp('Kasni',late,upRowExp,tot(late),'red')}${grp('Danas',today,upRowExp,tot(today),'red')}${grp('Rashodi do kraja meseca',rest,upRowExp,tot(rest))}
   ${all.length?'':'<div class="empty">Do kraja meseca nema rashoda za plaćanje</div>'}
-  ${defs.length?`<div class="grp"><span>Stalni rashodi</span><span>${fmt(sum(defs,e=>conv(eVar(e)?0:e.amount,e.cur)))} mesečno${defs.some(eVar)?' + promenljivi':''}</span></div><div class="card">${defs.map(e=>`<button class="it" data-act="sheet" data-v="exp" data-id="${e.id}"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">${esc(e.name)}</div><div class="s">svakog ${e.day}. u mesecu${e.end?' · do '+mL(e.end):''}</div></div><div class="amt">${eVar(e)?'<span class="s">promenljiv</span>':fmtC(e.amount,eCur(e))}</div></button>`).join('')}</div>`:''}`;
+  ${defs.length?`<button class="it defs-btn" data-act="sheet" data-v="defs"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">Stalni rashodi</div><div class="s">${defs.length} ${plural(defs.length,'rashod','rashoda','rashoda')} · ${fmt(sum(defs,e=>conv(eVar(e)?0:e.amount,e.cur)))} mesečno${defs.some(eVar)?' + promenljivi':''}</div></div>${ic('chevr')}</button>`:''}`;
 }
 function firstMonth(){
   const c=[CUR];
@@ -863,6 +864,12 @@ const SH={
     ${d.id?`${o>0?`<form data-form="mdpay" data-id="${x.id}" class="mdpay" novalidate><div class="grp"><span>Vratio sam</span></div><div class="two"><label class="f"><span>Iznos (${CURS[xc]})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any"></label><label class="f"><span>Datum</span><input name="date" type="date"><small class="hint">Prazno je danas</small></label></div><div class="err" data-err></div><button class="btn full sec">${ic('check')} Zabeleži vraćanje</button></form>`:''}
     ${x.payments.length?`<div class="grp"><span>Vraćeno</span><span>${fmtC(sum(x.payments,p=>p.amount),xc)}</span></div><div class="card">${x.payments.map((p,i)=>`<div class="it"><div class="tx"><div class="t">${fmtC(p.amount,xc)}</div><div class="s">${dS(p.date)}</div></div><button class="icon-btn" data-act="mddelpay" data-id="${x.id}" data-i="${i}" aria-label="Obriši ovo vraćanje">${ic('trash')}</button></div>`).join('')}</div>`:''}
     <button type="button" class="danger" data-act="mddel" data-id="${x.id}">${ic('trash')} Obriši dugovanje</button>`:''}`;
+  },
+  defs:()=>{
+    const defs=S.expenses.filter(e=>e.recurring&&(!e.end||e.end>=CUR)).sort((a,b)=>a.day-b.day);
+    return `<h2>Stalni rashodi</h2><p class="lead">${fmt(sum(defs,e=>conv(eVar(e)?0:e.amount,e.cur)))} mesečno${defs.some(eVar)?' + promenljivi':''}. Dodirni rashod za izmenu.</p>
+    <div class="card">${defs.map(e=>`<button class="it" data-act="sheet" data-v="exp" data-id="${e.id}"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">${esc(e.name)}</div><div class="s">svakog ${e.day}. u mesecu${e.end?' · do '+mL(e.end):''}</div></div><div class="amt">${eVar(e)?'<span class="s">promenljiv</span>':fmtC(e.amount,eCur(e))}</div></button>`).join('')}</div>
+    <button class="btn full sec" data-act="sheet" data-v="exp" style="margin-top:16px">${ic('plus')} Novi rashod</button>`;
   },
   debt:d=>{
     const cl=[...S.clients].sort((a,b)=>a.name.localeCompare(b.name,'sr'));

@@ -28,7 +28,7 @@
 --red:#AE0000;--red-soft:light-dark(#FBE6E6,#3D1212);--hero:#AE0000;--btn:#AE0000;--hero2:#850000;
 --green:light-dark(#16805C,#4CC38A);--green-soft:light-dark(#E3F2EA,#12302A);--amber:light-dark(#9A5F0A,#E5A84A);--amber-soft:light-dark(#F8EEDB,#33270F);--frame:light-dark(#1A1918,#2A2927)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;display:flex;justify-content:center;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -179,7 +179,7 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:
 .logo .lg-word{height:22px;width:auto;display:block}
 .lg-txt{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .cur2{grid-template-columns:1fr 1fr}.radio.cur{margin:0}.radio.cur span{height:48px}
-input.rate{width:88px;height:40px;text-align:right;border:1px solid var(--line2);border-radius:10px;background:var(--surface);padding:0 8px;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink)}
+input.rate{width:88px;height:40px;text-align:right;border:1px solid var(--line2);border-radius:10px;background:var(--surface);padding:0 8px;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .lnk{color:var(--ink);text-decoration:underline;text-underline-offset:2px;font-size:inherit}
 .danger.quiet{color:var(--muted)}
 .hint2{font-size:13px;line-height:18px;color:var(--muted);margin:-4px 0 12px}

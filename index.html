@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MojTefter</title>
+<meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MojTefter">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pregledan, siguran, malo topao
+   IDEA: stari trgovački tefter, kolone iznosa poravnate desno, tanke linije između redova
+   MOMENT: crvena kartica "naplaćeno / očekivano" kao platna kartica, jedino glasno mesto na ekranu
+   COLOUR and TYPE: topli neutralni tonovi, crvena samo za karticu, dugme + i kašnjenje, zelena za uplate; Figtree, tabularne cifre
+   LAYOUT: telefon, donja navigacija, listovi koji izlaze odozdo
+   unslop pass po Damir Sokolovsky (@heydamir), CC BY 4.0 */
+:root{color-scheme:light dark;--ease:cubic-bezier(.22,1,.36,1);
+--bg:light-dark(#E9E6DF,#050505);--app:light-dark(#F7F4EE,#141412);--surface:light-dark(#FFFFFF,#1C1A18);--surface2:light-dark(#EFEBE3,#262421);
+--ink:light-dark(#1F1B16,#EFE9DE);--sub:light-dark(#5E554A,#AAA398);--muted:light-dark(#7B7266,#8A847A);--line:light-dark(rgba(31,27,22,.09),rgba(239,233,222,.09));--line2:light-dark(#DDD7CC,#3A3733);
+--red:#AE0000;--red-soft:light-dark(#FBE6E6,#3D1212);--hero:#AE0000;--btn:#AE0000;--hero2:#850000;
+--green:light-dark(#16805C,#4CC38A);--green-soft:light-dark(#E3F2EA,#12302A);--amber:light-dark(#9A5F0A,#E5A84A);--amber-soft:light-dark(#F8EEDB,#33270F);--frame:light-dark(#1A1918,#2A2927)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;display:flex;justify-content:center;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.app{position:relative;width:100%;max-width:440px;height:100%;background:var(--app);display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:600px){body{align-items:center}
+.app{flex:none;height:min(860px,calc(100% - 40px));width:auto;max-width:none;aspect-ratio:393/852;border-radius:52px;border:12px solid var(--frame);box-shadow:0 0 0 2px light-dark(#3a3936,#444),0 24px 64px rgba(0,0,0,.22)}
+.app::before{content:"";position:absolute;top:12px;left:50%;transform:translateX(-50%);width:31%;height:28px;border-radius:16px;background:#000;z-index:40;pointer-events:none}
+.app .screen{padding-top:52px}}
+.screen{flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom));scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* zaglavlje */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.hello{font-size:13px;color:var(--sub)}
+.brand{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.2}.brand b{font-weight:600;color:inherit}
+.rg{display:flex;gap:8px}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:var(--surface);display:grid;place-items:center;position:relative;border:1px solid var(--line);flex:none;color:var(--sub);transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.icon-btn:active{transform:scale(.96)}
+.dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface)}
+
+/* kartica naplate, jedino glasno mesto */
+.hero{display:block;width:100%;text-align:left;background:var(--hero);color:#FCEBEB;border-radius:16px;padding:20px;transition:transform .15s var(--ease)}
+.hero:active{transform:scale(.99)}
+.hero .lab{color:#FFCFCF;font-size:13px}
+.hero .big{font-size:clamp(28px,9vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:4px 0;white-space:nowrap;color:#fff}
+.hero .big span{font-size:.5em;font-weight:400;color:#FFCFCF;letter-spacing:0}
+.bar{height:8px;border-radius:4px;background:var(--hero2);overflow:hidden;margin:16px 0}
+.bar i{display:block;height:100%;background:#FCEBEB;border-radius:4px;transition:width .6s var(--ease)}
+.split{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px;color:#FFCFCF;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}.split b{display:block;color:#fff;font-size:15px;font-weight:500;white-space:nowrap;margin-top:2px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 24px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left;transition:background-color .15s var(--ease)}
+.tile:active{background:var(--surface2)}
+.tile small{display:block;color:var(--sub);font-size:13px;line-height:1.35;margin-bottom:4px}.tile b{font-size:20px;font-weight:600;white-space:nowrap}
+
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:32px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.quick .q{width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.quick button:active .q{transform:scale(.96);background:var(--surface2)}
+
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}
+.sh h3{margin:0;font-size:16px;font-weight:600}.sh button{color:var(--sub);font-size:14px;font-weight:500;min-height:32px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 16px;margin-bottom:24px}
+.it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;min-height:64px}
+.it:last-child{border-bottom:0}
+.tx{flex:1;text-align:left}.t{font-weight:500;line-height:1.3}.s{font-size:13px;color:var(--sub);line-height:1.4}
+.amt{font-weight:500;white-space:nowrap;text-align:right}
+.av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.av .i{width:18px;height:18px}
+.av.red{background:var(--red-soft);color:var(--red)}.av.green{background:var(--green-soft);color:var(--green)}.av.amber{background:var(--amber-soft);color:var(--amber)}.av.grey{background:var(--surface2);color:var(--sub)}
+.pill{display:inline-block;font-size:12px;font-weight:500;line-height:16px;padding:2px 8px;border-radius:6px;white-space:nowrap;margin-top:2px}
+.p-red{background:var(--red-soft);color:var(--red)}.p-green{background:var(--green-soft);color:var(--green)}.p-amber{background:var(--amber-soft);color:var(--amber)}.p-grey{background:var(--surface2);color:var(--sub)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.chk{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;color:transparent;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.chk.on{background:var(--green);border-color:var(--green);color:#fff}.chk .i{width:16px;height:16px;stroke-width:2.5}
+.done .t{text-decoration:line-through;color:var(--muted)}
+h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:0}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+.btn{min-height:48px;padding:0 16px;border-radius:12px;background:var(--btn);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn .i{width:18px;height:18px}
+.btn.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line)}.btn.sm{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px}.btn.full{width:100%}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:16px}
+.seg button{flex:1;min-height:36px;border-radius:8px;font-size:14px;font-weight:500;color:var(--sub);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;height:44px;margin-bottom:12px;color:var(--muted)}
+.search .i{width:18px;height:18px}
+.search input{border:0;background:none;outline:none;flex:1;font-size:16px;color:var(--ink)}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.sum small{color:var(--sub);font-size:13px;display:block;margin-bottom:2px}.sum b{font-size:24px;font-weight:600;white-space:nowrap;line-height:1.2}
+.sum b.sm2{font-size:16px}
+.grp{font-size:13px;font-weight:500;color:var(--sub);margin:0 4px 8px;display:flex;justify-content:space-between}.grp.red{color:var(--red)}
+.grp span:last-child{color:var(--muted);font-weight:400}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--sub);font-weight:500;margin:-4px 0 8px -4px;min-height:40px}
+.ccard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.ccard .big{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.15;white-space:nowrap;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.kv div{background:var(--surface2);border-radius:8px;padding:8px 12px}.kv small{display:block;font-size:12px;color:var(--sub)}.kv b{font-weight:500;font-size:14px;white-space:nowrap}
+.hist{display:flex;gap:4px;align-items:flex-end;height:56px;margin-top:16px;border-bottom:1px solid var(--line)}.hist div{flex:1;border-radius:4px 4px 0 0;min-height:4px}
+.hl{display:flex;gap:4px;font-size:11px;color:var(--muted);margin-top:4px}.hl span{flex:1;text-align:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}
+.danger{color:var(--red);font-weight:500;display:flex;gap:8px;align-items:center;justify-content:center;margin:8px auto 0;min-height:44px;width:100%}
+.danger .i{width:18px;height:18px}
+.mon{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.mon b{font-weight:500}.mon button{width:44px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--sub);transition:background-color .15s var(--ease)}
+.mon button:active{background:var(--surface2)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.kpi small{color:var(--sub);font-size:13px;display:block;margin-bottom:2px}.kpi b{font-size:20px;font-weight:600;white-space:nowrap}
+.kpi.hot{background:var(--hero);border-color:var(--hero);color:#fff}.kpi.hot small{color:#FFCFCF}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;margin-bottom:24px}
+.cols{display:flex;gap:4px;align-items:flex-end;height:160px;margin-top:12px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 40px)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;border-radius:8px;padding-top:4px;transition:background-color .15s var(--ease)}
+.col.on{background:var(--surface2)}
+.pair{display:flex;gap:2px;align-items:flex-end;flex:1;width:100%;justify-content:center}
+.pair i{display:block;width:28%;max-width:12px;border-radius:3px 3px 0 0;min-height:2px}
+.col span{font-size:12px;color:var(--muted);padding-bottom:4px}.col.on span{color:var(--ink);font-weight:500}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--sub);flex-wrap:wrap;margin-top:4px}.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.dbar{height:4px;background:var(--surface2);border-radius:2px;margin-top:8px;overflow:hidden}.dbar i{display:block;height:100%;background:var(--red);border-radius:2px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:8px 0 0}
+
+/* donji meni */
+.nav{position:absolute;left:0;right:0;bottom:0;height:calc(64px + max(16px,env(safe-area-inset-bottom)));background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:8px;z-index:5}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:500;position:relative;min-height:44px;transition:color .15s var(--ease)}
+.nav button.on{color:var(--ink)}
+.nav button.on .i{color:var(--red)}
+.nav .badge{position:absolute;top:-4px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;font-weight:600;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--surface)}
+.nav .fab{width:56px;height:56px;border-radius:16px;background:var(--btn);color:#fff;display:grid;place-items:center;margin-top:-24px;box-shadow:0 4px 12px rgba(0,0,0,.16);justify-self:center;transition:transform .15s var(--ease)}
+.nav .fab:active{transform:scale(.96)}
+.nav .fab .i{width:24px;height:24px;stroke-width:2}
+
+/* listovi */
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;transition:opacity .2s var(--ease)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:var(--app);border-radius:20px 20px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));z-index:21;transform:translateY(100%);transition:transform .32s var(--ease)}
+.open .ov{opacity:1}.open .sheet{transform:none}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 16px}
+.sheet h2{font-size:20px;font-weight:600;margin:0 0 4px}.lead{color:var(--sub);font-size:14px;margin:0 0 16px}
+.sheet .card .av.red{background:var(--surface2);color:var(--ink)}
+.it>.i{color:var(--muted);width:18px;height:18px}
+.f{display:block;margin-bottom:12px}.f>span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px;font-weight:500}
+.f input,.f select,.f textarea{width:100%;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);padding:0 12px;font-size:16px;outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.f textarea{height:80px;padding:12px;resize:none}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--red);font-size:13px;margin:-4px 0 12px}.err:empty{display:none}
+.radio{display:flex;gap:8px;margin-bottom:12px}.radio label{flex:1;position:relative}
+.radio input{position:absolute;opacity:0;pointer-events:none}
+.radio span{display:flex;flex-direction:column;align-items:center;justify-content:center;height:56px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:500;font-size:15px;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.radio span small{font-weight:400;font-size:12px;color:var(--sub)}
+.radio input:checked+span{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.radio input:focus-visible+span{outline:2px solid var(--red)}
+.cbx{display:flex;gap:12px;align-items:center;margin:4px 0 16px;font-size:15px;min-height:32px}.cbx input{width:20px;height:20px;accent-color:var(--red)}
+.hide{display:none!important}
+.toast{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,8px);background:var(--ink);color:var(--app);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;transition:opacity .2s var(--ease),transform .2s var(--ease);z-index:30;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--sub);padding:20px 12px;font-size:14px}
+/* logo i ekran učitavanja */
+.logo{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.logo .lg-mark{width:36px;height:36px;flex:none}
+.logo .lg-word{height:22px;width:auto;display:block}
+.lg-txt{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.pw{font-size:7px;line-height:8px;font-weight:500;letter-spacing:.1em;color:var(--muted);padding-left:1px;text-align:left;white-space:nowrap}
+.splash{position:absolute;inset:0;z-index:60;background:var(--app);display:grid;place-items:center;color:var(--ink);transition:opacity .4s var(--ease)}
+.splash .lg-load{width:min(72%,300px);height:auto;transition:transform .4s var(--ease)}
+.splash.out{opacity:0;pointer-events:none}.splash.out .lg-load{transform:scale(.98)}
+.welcome .lg-full{width:220px;height:auto;margin:0 0 24px -2px;color:var(--ink)}
+.lmark .lg-mark{width:48px;height:48px}
+/* zaglavlje: statistika */
+.icon-btn.hot{color:var(--red);background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 22%,transparent)}
+button.kpi{text-align:left;width:100%;transition:background-color .15s var(--ease)}
+button.kpi:active{filter:brightness(.97)}
+.it.due .t,.it.due .amt{color:var(--red)}
+.seg.sub{background:none;padding:0;gap:16px;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:16px}
+.seg.sub button{flex:none;border-radius:0;min-height:36px;padding:0 2px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.seg.sub button.on{background:none;box-shadow:none;color:var(--ink);border-bottom-color:var(--red)}
+/* kalendar */
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px;margin-bottom:24px}
+.cal .wd,.cal .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd span{text-align:center;font-size:12px;color:var(--muted);padding:4px 0 8px}
+.cd{height:44px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;transition:background-color .12s var(--ease)}
+.cd:active{background:var(--surface2)}
+.cd i{width:5px;height:5px;border-radius:50%;background:var(--muted)}.cd i.r{background:var(--red)}.cd i.ok{background:var(--green)}
+.cd.empty-i i{visibility:hidden}
+.cd.today span{color:var(--red);font-weight:600}
+.cd.sel{background:var(--ink)}.cd.sel span{color:var(--app)}.cd.sel i{background:var(--app)}
+.cd.past span{color:var(--muted)}
+/* godišnja statistika */
+.years{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.yc{display:flex;align-items:center;gap:16px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left;transition:background-color .15s var(--ease)}
+.yc:active{background:var(--surface2)}
+.yc .yy{font-size:20px;font-weight:600;width:56px;flex:none}
+.yc .ya{font-size:18px;font-weight:600;white-space:nowrap}
+.yc .ys{text-align:right;line-height:1.5;white-space:nowrap}
+.yc.cur{border-color:color-mix(in srgb,var(--red) 30%,transparent);background:color-mix(in srgb,var(--red-soft) 55%,var(--surface))}
+.yc.cur .yy{color:var(--red)}
+/* dnevna lista */
+.dayh{font-size:14px;color:var(--sub);margin:0 4px 12px}.dayh b{color:var(--ink);font-weight:600}
+.qadd{display:flex;gap:8px;margin-bottom:24px}
+.qadd input{flex:1;height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);padding:0 12px;font-size:16px;outline:none;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.qadd input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-soft)}
+.qadd .btn{min-height:44px}
+/* klijent */
+.cbtns{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:16px}
+.cbtns a{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:10px;background:var(--surface2);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;transition:transform .15s var(--ease)}
+.cbtns a:active{transform:scale(.98)}
+.cbtns .i{width:16px;height:16px;color:var(--sub)}
+.row-acts{display:flex;gap:8px;flex:none}
+/* podešavanja */
+.it .seg{margin:0;flex:none}
+.seg.mini button{min-height:32px;padding:0 10px;font-size:13px;flex:none}
+.it.red .t{color:var(--red)}
+label.it{cursor:pointer}
+.banner{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 24px}
+/* početni ekran */
+.welcome{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px 4px}
+.wmark{width:64px;height:64px;border-radius:16px;background:var(--hero);color:#FCEBEB;display:grid;place-items:center;margin-bottom:24px}
+.wmark .i{width:32px;height:32px;stroke-width:1.75}
+.welcome h1{margin-bottom:8px}.welcome .lead{font-size:15px;margin-bottom:32px;max-width:32ch}
+.welcome .btn{margin-bottom:8px}
+.link{display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;font-weight:500;min-height:44px;cursor:pointer;width:100%}
+/* PIN */
+.lock{position:absolute;inset:0;z-index:50;background:var(--app);display:flex;flex-direction:column;align-items:center;padding:calc(72px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.lock[hidden]{display:none}
+.locked .screen,.locked .nav,.locked #sheet{visibility:hidden}
+@media(min-width:600px){.lock{padding-top:96px}}
+.lmark{width:48px;height:48px;display:grid;place-items:center}
+.lock h2{font-size:20px;font-weight:600;margin:16px 0 0}
+.lock .lp{color:var(--sub);font-size:14px;margin:8px 0 0;max-width:30ch}
+.dots{display:flex;gap:16px;margin:24px 0 12px}
+.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line2);transition:background-color .12s var(--ease),border-color .12s var(--ease)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+.dots.shake{animation:shake .32s var(--ease)}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.lerr{color:var(--red);font-size:13px;min-height:20px}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 24px;margin:auto 0}
+.keypad button{width:72px;height:72px;border-radius:50%;background:var(--surface);border:1px solid var(--line);font-size:28px;line-height:1;transition:background-color .12s var(--ease),transform .12s var(--ease)}
+.keypad button:active{background:var(--surface2);transform:scale(.96)}
+.keypad button:disabled{opacity:.4}
+.keypad .ghost{background:none;border:0;display:grid;place-items:center;color:var(--sub)}
+.keypad .ghost .i{width:24px;height:24px}
+.lock .acts{width:100%;margin:24px 0 0}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="splash" id="splash"><svg class="lg-load" viewBox="20 40 244 204" role="img" aria-label="MojTefter"><g> <path d="M60.623,180.578v29.734h-2.845v-25.232l-13.593,25.232h-3.271l-13.593-25.232v25.232h-2.803v-29.734h3.568l14.485,26.888,14.485-26.888H60.623Z" fill="currentColor"/> <path d="M90.486,198.971c0,8.155-5.565,11.936-12.191,11.936-6.584,0-12.149-3.781-12.149-11.936,0-8.114,5.565-11.937,12.149-11.937C84.921,187.034,90.486,190.857,90.486,198.971ZM87.64,198.971c0-5.735-3.271-9.643-9.345-9.643s-9.345,3.908-9.345,9.643,3.27,9.642,9.345,9.642S87.64,204.705,87.64,198.971Z" fill="currentColor"/> <path d="M95.626,187.672h2.846v23.022c0,5.055-1.104,7.518-6.159,7.518-.68,0-1.359-.084-1.911-.169v-2.421c4.757.382,5.224-1.147,5.224-4.928V187.672ZM95.244,182.319c0-1.061.722-1.656,1.784-1.656s1.826.595,1.826,1.656-.764,1.657-1.826,1.657S95.244,183.381,95.244,182.319Z" fill="currentColor"/> <path d="M135.682,187.459h-11.257v22.853h-10.067v-22.853h-11.256v-6.881h32.58V187.459Z" fill="#ae0000"/> <path d="M162.698,201.094h-19.582c.552,2.337,2.166,4.206,5.905,4.206,2.931,0,4.332-1.487,5.097-2.634h8.24c-1.444,6.202-7.178,8.283-13.337,8.283-7.264,0-14.613-3.186-14.613-11.936s7.392-11.936,14.4-11.936C155.222,187.077,163.336,190.56,162.698,201.094ZM154.033,196.379c-.68-2.336-2.379-3.653-5.225-3.653-3.228,0-4.885,1.572-5.522,3.653H154.033Z" fill="#ae0000"/> <path d="M176.589,187.672h5.862v5.224h-5.862v17.416h-9.261v-17.416h-3.737v-5.224h3.737c0-5.055,1.827-8.708,10.067-8.708,1.742,0,3.823.17,5.48.297v5.777C179.01,184.613,176.589,184.571,176.589,187.672Z" fill="#ae0000"/> <path d="M197.615,192.896v8.368c0,3.186,2.082,3.186,6.627,2.803v6.288c-1.572.212-3.568.339-5.31.339-8.538,0-10.577-2.676-10.577-9.43v-8.368h-4.205v-5.224h4.205v-5.862h9.26v5.862h6.627v5.224H197.615Z" fill="#ae0000"/> <path d="M234.231,201.094h-19.582c.552,2.337,2.166,4.206,5.905,4.206,2.931,0,4.332-1.487,5.097-2.634h8.24c-1.444,6.202-7.178,8.283-13.337,8.283-7.264,0-14.613-3.186-14.613-11.936s7.392-11.936,14.4-11.936C226.755,187.077,234.868,190.56,234.231,201.094ZM225.566,196.379c-.68-2.336-2.379-3.653-5.225-3.653-3.228,0-4.885,1.572-5.522,3.653H225.566Z" fill="#ae0000"/> <path d="M257.636,187.459v7.816h-.765c-1.147-.467-2.676-1.02-4.715-1.02-4.757,0-6.074,2.889-6.074,6.414v9.643h-9.26v-22.64h9.26v3.483c.85-1.487,3.356-4.078,8.283-4.078C255.809,187.077,256.871,187.204,257.636,187.459Z" fill="#ae0000"/> </g> <rect x="81.793" y="49.187" width="119.396" height="119.396" rx="16.593" ry="16.593" fill="#ae0000"/> <g> <polyline points="128.363 71.367 138.43 71.367 138.64 71.367" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <path d="M162.3,71.367h16.347c3.912,0,7.084,3.171,7.084,7.083v39.615" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <polyline points="145.332 71.367 145.542 71.367 155.609 71.367" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <path d="M121.672,71.367h-16.347c-3.912,0-7.084,3.171-7.084,7.083v60.924c0,3.913,3.172,7.085,7.084,7.085h54.261" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="109.633" y="99.899" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="109.633" y="112.827" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="109.633" y="125.755" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="134.065" y="99.899" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="134.065" y="112.827" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="134.065" y="125.755" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="158.498" y="99.899" width="15.841" height="5.098" rx=".1" ry=".1" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <g> <rect x="117.284" y="67.438" width="15.468" height="6.692" rx=".131" ry=".131" transform="translate(54.234 195.802) rotate(-90)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="134.252" y="67.438" width="15.468" height="6.692" rx=".131" ry=".131" transform="translate(71.202 212.77) rotate(-90)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <rect x="151.221" y="67.438" width="15.468" height="6.692" rx=".131" ry=".131" transform="translate(88.171 229.739) rotate(-90)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> </g> <polyline points="98.241 92.07 112.182 92.07 122.925 92.07 136.615 92.07 147.358 92.07 161.047 92.07 171.79 92.07 185.731 92.07" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <g> <circle cx="175.775" cy="135.132" r="19.756" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> <polyline points="166.419 135.47 172.058 140.301 183.75 127.345" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/> </g> </g> <text x="141.49" y="236" text-anchor="middle" style="fill:var(--muted)" font-family="Figtree, sans-serif" font-size="10.5" font-weight="500" letter-spacing="1.2">POWERED BY AT DESIGN</text> </svg></div><main class="screen" id="screen"></main><div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-label="PIN"></div><nav class="nav" id="nav" aria-label="Glavni meni"></nav><div id="sheet"></div><div class="toast" id="toast" role="status"></div></div>
+<script>
+{
+const LS='mojtefter-v1';
+let S=null;
+const MON=['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
+const MLOC=['januaru','februaru','martu','aprilu','maju','junu','julu','avgustu','septembru','oktobru','novembru','decembru'];
+const DOW=['nedelja','ponedeljak','utorak','sreda','četvrtak','petak','subota'];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let TODAY,CUR,TDAY;
+const setToday=()=>{TODAY=iso(new Date());CUR=TODAY.slice(0,7);TDAY=+TODAY.slice(8)};setToday();
+const addM=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return `${y}-${pad(m)}`};
+const dim=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};
+const dayIn=(ym,d)=>`${ym}-${pad(Math.min(Math.max(1,d),dim(ym)))}`;
+const addD=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return iso(d)};
+const diffD=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const mName=ym=>MON[+ym.slice(5)-1],mLoc=ym=>MLOC[+ym.slice(5)-1];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const mL=ym=>`${mName(ym)} ${ym.slice(0,4)}`;
+const r2=n=>Math.round((+n||0)*100)/100;
+const NF0=new Intl.NumberFormat('sr-RS',{maximumFractionDigits:0}),NF2=new Intl.NumberFormat('sr-RS',{minimumFractionDigits:2,maximumFractionDigits:2});
+const CURS={EUR:'€',RSD:'din'};
+const sym=()=>CURS[S&&S.cur]||'€';
+const fmt=n=>{const v=r2(n);return (Number.isInteger(v)?NF0:NF2).format(v)+' '+sym()};
+const dS=s=>`${+s.slice(8)}.${+s.slice(5,7)}.`;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
+const $=s=>document.querySelector(s);
+const plural=(n,a,b,c)=>{const t=n%10,h=n%100;return t===1&&h!==11?a:(t>=2&&t<=4&&(h<10||h>=20)?b:c)};
+const inits=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+const ICONS={
+home:'<path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/>',
+users:'<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+calendar:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/>',
+chart:'<path d="M3 13a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M15 9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/><path d="M9 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>',
+bell:'<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
+cash:'<rect x="7" y="9" width="14" height="10" rx="2"/><circle cx="14" cy="14" r="2"/><path d="M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>',
+briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0"/>',
+receipt:'<path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2"/><path d="M14 8h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3H10m2 0v1.5m0-9V8"/>',
+task:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+chevl:'<path d="M15 6l-6 6 6 6"/>',chevr:'<path d="M9 6l6 6-6 6"/>',
+check:'<path d="M5 12l5 5L20 7"/>',
+search:'<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>',
+edit:'<path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>',
+trash:'<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>',
+alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+userplus:'<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 11h6M19 8v6"/>',
+arrow:'<path d="M17 7L7 17M16 17H7V8"/>',
+x:'<path d="M18 6L6 18M6 6l12 12"/>',
+sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>',
+lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+download:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+upload:'<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>',
+reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+del:'<path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM17 9l-6 6M11 9l6 6"/>',
+wallet:'<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3M21 12v4h-4a2 2 0 0 1 0-4h4"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>',
+ledger:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 8h4M15 8h.5M8.5 12h4M15 12h.5M8.5 16h4M15 16h.5"/>'};
+const MARK=`<svg class="lg-mark" viewBox="31.766 66.364 151.401 151.401" aria-hidden="true"><rect x="31.766" y="66.364" width="151.401" height="151.401" rx="16.593" fill="#AE0000"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path d="M91.616 100.465h11.414M129.307 100.465h18.155c4.345 0 7.867 3.522 7.867 7.867v43.997M110.462 100.465h11.413M84.184 100.465h-18.154c-4.345 0-7.868 3.522-7.868 7.867v67.664c0 4.345 3.523 7.868 7.868 7.868h60.262M58.162 123.458h97.167"/><rect x="70.814" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="70.814" y="146.512" width="17.594" height="5.662" rx=".1"/><rect x="70.814" y="160.87" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="146.512" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="160.87" width="17.594" height="5.662" rx=".1"/><rect x="125.084" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="84.184" y="91.228" width="7.432" height="17.179" rx=".131"/><rect x="103.03" y="91.228" width="7.432" height="17.179" rx=".131"/><rect x="121.875" y="91.228" width="7.432" height="17.179" rx=".131"/><circle cx="144.272" cy="171.285" r="21.941"/><path d="M133.881 171.66l6.264 5.365 12.984-14.389"/></g></svg>`,WORD=`<svg class="lg-word" viewBox="196 114 341 61" aria-hidden="true"><path d="M250.514,118.532v42.906h-4.107v-36.409l-19.614,36.409h-4.72l-19.614-36.409v36.409h-4.045v-42.906h5.148l20.902,38.8,20.901-38.8H250.514Z" fill="currentColor"/> <path d="M293.604,145.073c0,11.769-8.029,17.224-17.591,17.224-9.5,0-17.53-5.455-17.53-17.224,0-11.707,8.03-17.224,17.53-17.224C285.575,127.849,293.604,133.366,293.604,145.073ZM289.498,145.073c0-8.275-4.72-13.914-13.485-13.914s-13.485,5.639-13.485,13.914,4.72,13.913,13.485,13.913S289.498,153.348,289.498,145.073Z" fill="currentColor"/> <path d="M301.022,128.769h4.107v33.221c0,7.294-1.594,10.849-8.888,10.849-.98,0-1.961-.122-2.758-.245v-3.493c6.866.551,7.539-1.656,7.539-7.111V128.769ZM300.471,121.045c0-1.532,1.042-2.39,2.574-2.39s2.636.858,2.636,2.39-1.104,2.391-2.636,2.391S300.471,122.578,300.471,121.045Z" fill="currentColor"/> <path d="M358.822,128.462h-16.243v32.976h-14.526v-32.976h-16.243v-9.93h47.012V128.462Z" fill="#AE0000"/> <path d="M397.807,148.138h-28.257c.797,3.371,3.126,6.068,8.52,6.068,4.23,0,6.252-2.145,7.356-3.801h11.89c-2.084,8.949-10.358,11.952-19.246,11.952-10.481,0-21.086-4.596-21.086-17.223s10.666-17.224,20.78-17.224C387.019,127.91,398.727,132.937,397.807,148.138ZM385.303,141.334c-.981-3.371-3.433-5.272-7.539-5.272-4.659,0-7.049,2.269-7.969,5.272H385.303Z" fill="#AE0000"/> <path d="M417.851,128.769h8.459v7.539h-8.459v25.13h-13.363v-25.13h-5.393v-7.539h5.393c0-7.294,2.636-12.566,14.527-12.566,2.513,0,5.516.245,7.907.429v8.336C421.345,124.355,417.851,124.294,417.851,128.769Z" fill="#AE0000"/> <path d="M448.192,136.308v12.075c0,4.596,3.004,4.596,9.562,4.045v9.072c-2.268.307-5.149.49-7.661.49-12.321,0-15.263-3.861-15.263-13.607v-12.075h-6.068v-7.539h6.068v-8.459h13.362v8.459h9.562v7.539H448.192Z" fill="#AE0000"/> <path d="M501.028,148.138h-28.257c.797,3.371,3.126,6.068,8.521,6.068,4.229,0,6.252-2.145,7.355-3.801h11.891c-2.084,8.949-10.358,11.952-19.246,11.952-10.481,0-21.086-4.596-21.086-17.223s10.666-17.224,20.779-17.224C490.24,127.91,501.948,132.937,501.028,148.138ZM488.524,141.334c-.98-3.371-3.432-5.272-7.539-5.272-4.658,0-7.048,2.269-7.968,5.272H488.524Z" fill="#AE0000"/> <path d="M534.802,128.462v11.278h-1.104c-1.655-.674-3.861-1.471-6.803-1.471-6.866,0-8.765,4.168-8.765,9.255v13.914h-13.362v-32.669h13.362v5.025c1.225-2.145,4.842-5.884,11.952-5.884C532.166,127.91,533.698,128.094,534.802,128.462Z" fill="#AE0000"/> </svg>`,FULL=`<svg class="lg-full" viewBox="28 62 512 160" role="img" aria-label="MojTefter"><rect x="31.766" y="66.364" width="151.401" height="151.401" rx="16.593" fill="#AE0000"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"><path d="M91.616 100.465h11.414M129.307 100.465h18.155c4.345 0 7.867 3.522 7.867 7.867v43.997M110.462 100.465h11.413M84.184 100.465h-18.154c-4.345 0-7.868 3.522-7.868 7.867v67.664c0 4.345 3.523 7.868 7.868 7.868h60.262M58.162 123.458h97.167"/><rect x="70.814" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="70.814" y="146.512" width="17.594" height="5.662" rx=".1"/><rect x="70.814" y="160.87" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="146.512" width="17.594" height="5.662" rx=".1"/><rect x="97.949" y="160.87" width="17.594" height="5.662" rx=".1"/><rect x="125.084" y="132.154" width="17.594" height="5.662" rx=".1"/><rect x="84.184" y="91.228" width="7.432" height="17.179" rx=".131"/><rect x="103.03" y="91.228" width="7.432" height="17.179" rx=".131"/><rect x="121.875" y="91.228" width="7.432" height="17.179" rx=".131"/><circle cx="144.272" cy="171.285" r="21.941"/><path d="M133.881 171.66l6.264 5.365 12.984-14.389"/></g><path d="M250.514,118.532v42.906h-4.107v-36.409l-19.614,36.409h-4.72l-19.614-36.409v36.409h-4.045v-42.906h5.148l20.902,38.8,20.901-38.8H250.514Z" fill="currentColor"/> <path d="M293.604,145.073c0,11.769-8.029,17.224-17.591,17.224-9.5,0-17.53-5.455-17.53-17.224,0-11.707,8.03-17.224,17.53-17.224C285.575,127.849,293.604,133.366,293.604,145.073ZM289.498,145.073c0-8.275-4.72-13.914-13.485-13.914s-13.485,5.639-13.485,13.914,4.72,13.913,13.485,13.913S289.498,153.348,289.498,145.073Z" fill="currentColor"/> <path d="M301.022,128.769h4.107v33.221c0,7.294-1.594,10.849-8.888,10.849-.98,0-1.961-.122-2.758-.245v-3.493c6.866.551,7.539-1.656,7.539-7.111V128.769ZM300.471,121.045c0-1.532,1.042-2.39,2.574-2.39s2.636.858,2.636,2.39-1.104,2.391-2.636,2.391S300.471,122.578,300.471,121.045Z" fill="currentColor"/> <path d="M358.822,128.462h-16.243v32.976h-14.526v-32.976h-16.243v-9.93h47.012V128.462Z" fill="#AE0000"/> <path d="M397.807,148.138h-28.257c.797,3.371,3.126,6.068,8.52,6.068,4.23,0,6.252-2.145,7.356-3.801h11.89c-2.084,8.949-10.358,11.952-19.246,11.952-10.481,0-21.086-4.596-21.086-17.223s10.666-17.224,20.78-17.224C387.019,127.91,398.727,132.937,397.807,148.138ZM385.303,141.334c-.981-3.371-3.433-5.272-7.539-5.272-4.659,0-7.049,2.269-7.969,5.272H385.303Z" fill="#AE0000"/> <path d="M417.851,128.769h8.459v7.539h-8.459v25.13h-13.363v-25.13h-5.393v-7.539h5.393c0-7.294,2.636-12.566,14.527-12.566,2.513,0,5.516.245,7.907.429v8.336C421.345,124.355,417.851,124.294,417.851,128.769Z" fill="#AE0000"/> <path d="M448.192,136.308v12.075c0,4.596,3.004,4.596,9.562,4.045v9.072c-2.268.307-5.149.49-7.661.49-12.321,0-15.263-3.861-15.263-13.607v-12.075h-6.068v-7.539h6.068v-8.459h13.362v8.459h9.562v7.539H448.192Z" fill="#AE0000"/> <path d="M501.028,148.138h-28.257c.797,3.371,3.126,6.068,8.521,6.068,4.229,0,6.252-2.145,7.355-3.801h11.891c-2.084,8.949-10.358,11.952-19.246,11.952-10.481,0-21.086-4.596-21.086-17.223s10.666-17.224,20.779-17.224C490.24,127.91,501.948,132.937,501.028,148.138ZM488.524,141.334c-.98-3.371-3.432-5.272-7.539-5.272-4.658,0-7.048,2.269-7.968,5.272H488.524Z" fill="#AE0000"/> <path d="M534.802,128.462v11.278h-1.104c-1.655-.674-3.861-1.471-6.803-1.471-6.866,0-8.765,4.168-8.765,9.255v13.914h-13.362v-32.669h13.362v5.025c1.225-2.145,4.842-5.884,11.952-5.884C532.166,127.91,533.698,128.094,534.802,128.462Z" fill="#AE0000"/> </svg>`;
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- podaci ---------- */
+const blank=()=>({ver:2,theme:null,cur:'EUR',done:{},clients:[],charges:[],expenses:[],reminders:[],pin:null,backupAt:null,sample:false});
+const inPause=(c,p)=>(c.pauses||[]).some(x=>p>=x.from&&(!x.to||p<=x.to));
+const billable=(c,p)=>p>=c.start&&(!c.end||p<=c.end)&&!inPause(c,p);
+const curPause=c=>(c.pauses||[]).find(p=>p.from<=CUR&&(!p.to||p.to>=CUR));
+const openPause=c=>(c.pauses||[]).find(p=>!p.to);
+const clientState=c=>c.type!=='stalni'?null:(c.end&&c.end<CUR?'zavrseno':curPause(c)?'pauza':'aktivan');
+function ensureCharges(st){
+  const last=addM(CUR,-1);
+  st.clients.filter(c=>c.type==='stalni').forEach(cl=>{
+    st.charges=st.charges.filter(x=>!(x.clientId===cl.id&&x.kind==='stalni'&&!x.payments.length&&!x.void&&!billable(cl,x.period)));
+    for(let p=cl.start;p<=last;p=addM(p,1)){
+      if(!billable(cl,p))continue;
+      if(!st.charges.some(x=>x.clientId===cl.id&&x.kind==='stalni'&&x.period===p))
+        st.charges.push({id:uid(),clientId:cl.id,kind:'stalni',period:p,desc:'',amount:cl.amount,dueDate:dayIn(addM(p,1),cl.dueDay),payments:[]});
+    }
+  });
+}
+function migrate(D){
+  const v1=D.ver!==2;
+  D=Object.assign(blank(),D);
+  if(v1)D.sample=true; // v1 je uvek pravio primer podatke
+  D.ver=2;
+  D.clients.forEach(c=>{
+    if(c.contact!==undefined){const v=String(c.contact||'');if(v.includes('@'))c.email=c.email||v;else if(/\d/.test(v))c.phone=c.phone||v;delete c.contact}
+    c.phone=c.phone||'';c.email=c.email||'';
+    if(c.type==='stalni'){c.pauses=c.pauses||[];if(c.end===undefined)c.end=null}
+  });
+  D.expenses.forEach(e=>{e.paid=e.paid||{};if(e.end===undefined)e.end=null;if(!e.start)e.start=e.date?e.date.slice(0,7):CUR});
+  D.reminders.forEach(r=>{if(r.done&&!r.doneDate)r.doneDate=r.date;if(!r.done)r.doneDate=null});
+  Object.keys(D.done).forEach(k=>{if(D.done[k]===true)D.done[k]=k.slice(-7)+'-01';if(!D.done[k])delete D.done[k]});
+  return D;
+}
+function seed(){
+  const st=addM(CUR,-7);
+  const D=Object.assign(blank(),{sample:true,clients:[
+    {id:'c1',name:'Mlinar SZR',type:'stalni',amount:600,dueDay:5,invoiceDay:1,start:st,end:null,pauses:[],phone:'',email:'mlinar@primer.rs',note:'Održavanje sajta i društvenih mreža.'},
+    {id:'c2',name:'Nova Optika',type:'stalni',amount:400,dueDay:10,invoiceDay:1,start:st,end:null,pauses:[],phone:'011 123 4567',email:'',note:''},
+    {id:'c3',name:'Petrović DOO',type:'stalni',amount:500,dueDay:15,invoiceDay:1,start:st,end:null,pauses:[],phone:'064 555 0101',email:'kancelarija@primer.rs',note:'Vođenje oglasa.'},
+    {id:'c4',name:'Studio Lavanda',type:'stalni',amount:300,dueDay:20,invoiceDay:1,start:st,end:null,pauses:[],phone:'063 222 3344',email:'',note:''},
+    {id:'c5',name:'Kafe Ugao',type:'stalni',amount:200,dueDay:10,invoiceDay:1,start:addM(CUR,-4),end:null,pauses:[],phone:'',email:'',note:''},
+    {id:'c6',name:'Pekara Klas',type:'povremeni',phone:'065 777 8899',email:'',note:''},
+    {id:'c7',name:'Hotel Brvnara',type:'povremeni',phone:'',email:'recepcija@primer.rs',note:'Novi sajt, plaćanje u dve rate.'}
+  ]});
+  ensureCharges(D);
+  D.charges.forEach((c,i)=>{
+    if(c.clientId==='c3'&&c.period===addM(CUR,-3))c.amount=650;
+    if(c.dueDate.slice(0,7)===CUR){if(c.clientId==='c1')c.payments=[{amount:c.amount,date:dayIn(CUR,Math.min(2,TDAY))}];return}
+    if(c.clientId==='c4'&&c.period===addM(CUR,-2))return;
+    if(c.clientId==='c2'&&c.period===addM(CUR,-2)){c.payments=[{amount:300,date:addD(c.dueDate,2)}];return}
+    c.payments=[{amount:c.amount,date:addD(c.dueDate,i%4)}];
+  });
+  const job=(clientId,period,desc,amount,dueDate,paid)=>D.charges.push({id:uid(),clientId,kind:'posao',period,desc,amount,dueDate,payments:paid?[{amount,date:paid}]:[]});
+  job('c6',addM(CUR,-5),'Meni za izlog',150,dayIn(addM(CUR,-4),10),dayIn(addM(CUR,-4),12));
+  job('c7',addM(CUR,-3),'Fotografisanje enterijera',350,dayIn(addM(CUR,-2),5),dayIn(addM(CUR,-2),7));
+  job('c6',addM(CUR,-1),'Logo i vizuelni identitet',400,dayIn(CUR,1),dayIn(CUR,1));
+  job('c7',CUR,'Novi sajt · prva rata',800,dayIn(addM(CUR,1),10),null);
+  const ex=(name,amount,day)=>({id:uid(),name,amount,day,recurring:true,date:null,start:st,end:null,paid:{}});
+  D.expenses=[ex('Porez i doprinosi (paušal)',180,15),ex('Knjigovođa',50,10),ex('Struja · kancelarija',42,3),ex('Internet',25,20),ex('Adobe Creative Cloud',60,12)];
+  D.expenses.forEach(e=>{for(let m=st;m<CUR;m=addM(m,1))e.paid[m]=dayIn(m,e.day)});
+  delete D.expenses[3].paid[addM(CUR,-1)];
+  const pm=addM(CUR,-1);
+  D.expenses.push({id:uid(),name:'Novi monitor',amount:320,recurring:false,day:null,date:dayIn(pm,14),start:pm,end:null,paid:{[pm]:dayIn(pm,14)}});
+  const rem=(title,date,note='',doneDate=null)=>({id:uid(),title,date,note,done:!!doneDate,doneDate});
+  D.reminders=[
+    rem('Pošalji ponudu Pekari Klas',addD(TODAY,-1)),
+    rem('Pozovi Studio Lavanda zbog duga',TODAY,`Kasni uplata za ${mName(addM(CUR,-2))}.`),
+    rem('Proveri izvod iz banke',TODAY,'',TODAY),
+    rem('Sastanak · Hotel Brvnara',addD(TODAY,6),'Dogovor oko druge rate.'),
+    rem('Produži domen za Mlinar SZR',addD(TODAY,12))];
+  D.done[`inv-c1-${CUR}`]=dayIn(CUR,1);D.done[`inv-c2-${CUR}`]=dayIn(CUR,1);
+  return D;
+}
+let FIRST=false;
+try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
+if(!S||!Array.isArray(S.clients)){S=blank();FIRST=true}else S=migrate(S);
+ensureCharges(S);
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Čuvanje nije uspelo')}};
+let U={tab:FIRST?'welcome':'home',client:null,cf:'svi',q:'',seg:'pregled',sm:CUR,em:CUR,fs:'prihodi',fr:'real',fm:CUR,cm:CUR,cd:TODAY};
+const qp=new URLSearchParams(location.search).get('v');
+if(!FIRST&&qp==='danas'){U.tab='rokovnik';U.seg='pregled'}
+
+const clientById=id=>S.clients.find(c=>c.id===id);
+const chargeById=id=>S.charges.find(c=>c.id===id);
+const paidOf=c=>r2(sum(c.payments,p=>p.amount));
+const openOf=c=>Math.max(0,r2(c.amount-paidOf(c)));
+const lastPay=c=>c.payments.map(p=>p.date).sort().pop();
+const statusOf=c=>openOf(c)<=0?'placeno':(c.dueDate<TODAY?'kasni':'ceka');
+const chLabel=c=>c.kind==='stalni'?cap(mName(c.period)):c.desc;
+const openCharges=()=>S.charges.filter(c=>openOf(c)>0&&clientById(c.clientId));
+const clientOpen=id=>sum(S.charges.filter(c=>c.clientId===id),openOf);
+const clientLate=id=>sum(S.charges.filter(c=>c.clientId===id&&statusOf(c)==='kasni'),openOf);
+
+/* rashodi: stalni se ponavljaju svaki mesec, povremeni samo jednom; neplaćeni se prenose dalje */
+function expOcc(e,m){
+  if(e.recurring){if(e.start>m||(e.end&&m>e.end))return null;return {e,amount:e.amount,date:dayIn(m,e.day),paidDate:e.paid[m]||null,key:m}}
+  return e.date&&e.date.startsWith(m)?{e,amount:e.amount,date:e.date,paidDate:e.paid[m]||null,key:m}:null;
+}
+const expensesFor=m=>S.expenses.map(e=>expOcc(e,m)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+function expCarry(m,keepOn){
+  const out=[],keep=k=>!k||(keepOn&&k===keepOn);
+  S.expenses.forEach(e=>{
+    if(e.recurring){const lim=addM(m,-1),to=e.end&&e.end<lim?e.end:lim;for(let k=e.start;k<=to;k=addM(k,1))if(keep(e.paid[k]))out.push(expOcc(e,k))}
+    else if(e.date&&e.date.slice(0,7)<m){const k=e.date.slice(0,7);if(keep(e.paid[k]))out.push(expOcc(e,k))}
+  });
+  return out.filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function monthStats(m){
+  const due=S.charges.filter(c=>c.dueDate.startsWith(m)&&clientById(c.clientId));
+  let collected=0,st=0,pov=0;
+  S.charges.forEach(c=>c.payments.forEach(p=>{if(p.date.startsWith(m)){collected+=p.amount;if(c.kind==='stalni'||(c.kind==='dug'&&(clientById(c.clientId)||{}).type==='stalni'))st+=p.amount;else pov+=p.amount}}));
+  const ex=expensesFor(m),real=due.filter(c=>c.amount>0);
+  return {expected:sum(due,c=>c.amount),collectedDue:sum(due,c=>Math.min(c.amount,paidOf(c))),collected,st,pov,
+    expTotal:sum(ex,x=>x.amount),expPaid:sum(ex.filter(x=>x.paidDate),x=>x.amount),
+    onTime:real.filter(c=>openOf(c)<=0&&lastPay(c)<=c.dueDate).length,dueCount:real.length};
+}
+
+/* ---------- rokovnik ---------- */
+let AG=new Map();
+function agenda(){
+  const items=[],prev=addM(CUR,-1),end=dayIn(CUR,31);
+  S.clients.filter(c=>c.type==='stalni').forEach(c=>{
+    const ch=S.charges.find(x=>x.clientId===c.id&&x.kind==='stalni'&&x.period===prev);if(!ch||ch.amount<=0)return;
+    const k=`inv-${c.id}-${CUR}`,on=S.done[k]||null;
+    items.push({key:k,type:'faktura',date:dayIn(CUR,c.invoiceDay||1),title:'Pošalji fakturu · '+c.name,sub:`za ${mName(prev)} · ${fmt(ch.amount)}`,done:!!on,doneOn:on,clientId:c.id});
+  });
+  const nx=addM(CUR,1);
+  S.clients.filter(c=>c.type==='stalni'&&billable(c,CUR)).forEach(c=>{
+    const k=`inv-${c.id}-${nx}`,on=S.done[k]||null,dt=dayIn(nx,c.invoiceDay||1);if(dt>addD(TODAY,30))return;
+    items.push({key:k,type:'faktura',date:dt,title:'Pošalji fakturu · '+c.name,sub:`za ${mName(CUR)} · ${fmt(c.amount)}`,done:!!on,doneOn:on,clientId:c.id});
+  });
+  [...expCarry(CUR,TODAY),...expensesFor(CUR)].forEach(x=>items.push({key:`exp-${x.e.id}-${x.key}`,type:'rashod',date:x.date,title:'Plati · '+x.e.name,sub:fmt(x.amount)+(x.key<CUR?' · za '+mName(x.key):''),done:!!x.paidDate,doneOn:x.paidDate,expId:x.e.id,m:x.key}));
+  S.charges.forEach(c=>{
+    const cl=clientById(c.clientId);if(!cl||c.amount<=0)return;const o=openOf(c),lp=lastPay(c);
+    if(o>0&&c.dueDate<=end)items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+cl.name,sub:`${fmt(o)}${paidOf(c)>0?' preostalo':''} · ${chLabel(c)}`,done:false,doneOn:null,chargeId:c.id});
+    else if(o<=0&&(c.dueDate.startsWith(CUR)||lp===TODAY))items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+cl.name,sub:`${fmt(c.amount)} · legla ${dS(lp||c.dueDate)}`,done:true,doneOn:lp||null,chargeId:c.id});
+  });
+  S.reminders.forEach(r=>{
+    if(r.done)items.push({key:'rem-'+r.id,type:'obaveza',date:r.doneDate||r.date,title:r.title,sub:r.note||'',done:true,doneOn:r.doneDate,remId:r.id});
+    else{const carried=r.date<TODAY;items.push({key:'rem-'+r.id,type:'obaveza',date:carried?TODAY:r.date,title:r.title,sub:carried?`preneto od ${dS(r.date)}`+(r.note?' · '+r.note:''):(r.note||''),done:false,doneOn:null,remId:r.id,carried})}
+  });
+  items.sort((a,b)=>a.date.localeCompare(b.date));
+  AG=new Map(items.map(x=>[x.key,x]));
+  return items;
+}
+const dailyItems=items=>items.filter(x=>(!x.done&&x.date<=TODAY)||x.doneOn===TODAY).sort((a,b)=>(a.done-b.done)||((a.type!=='obaveza')-(b.type!=='obaveza')));
+const TYPE={faktura:['Faktura','var(--amber)'],rashod:['Rashod','var(--red)'],naplata:['Naplata','var(--green)'],obaveza:['Obaveza','var(--sub)']};
+const DONE_L={faktura:'Poslato',rashod:'Plaćeno',naplata:'Leglo',obaveza:'Urađeno'};
+function agRow(x){
+  const late=!x.done&&x.date<TODAY?diffD(x.date,TODAY):0,[lab,col]=TYPE[x.type];
+  const right=x.done?`${x.doneOn&&x.doneOn!==TODAY?`<div class="s">${dS(x.doneOn)}</div>`:''}<span class="pill p-green">${DONE_L[x.type]}</span>`
+    :`<div class="s">${x.date===TODAY?'danas':dS(x.date)}</div>${late?`<span class="pill p-red">${late} d</span>`:''}`;
+  return `<div class="it ${x.done?'done':''} ${!x.done&&x.type==='rashod'&&x.date<=TODAY?'due':''}"><button class="chk ${x.done?'on':''}" data-act="ag" data-k="${x.key}" aria-label="${x.done?'Vrati kao neurađeno':'Označi kao urađeno'}">${ic('check')}</button>
+  <button class="tx" data-act="agopen" data-k="${x.key}"><div class="t">${esc(x.title)}</div><div class="s"><span style="color:${col};font-weight:500">${lab}</span>${x.sub?' · '+esc(x.sub):''}</div></button>
+  <div class="amt">${right}</div></div>`;
+}
+
+/* ---------- ekrani ---------- */
+function viewWelcome(){
+  return `<div class="welcome">${FULL}
+  <p class="lead">Ko ti duguje, ko je platio, koje račune plaćaš i šta je danas na redu. Podaci ostaju samo na ovom telefonu.</p>
+  <button class="btn full" data-act="start" data-v="empty">Počni prazno</button>
+  <button class="btn sec full" data-act="start" data-v="sample">Pogledaj sa primer podacima</button>
+  <label class="link">Učitaj rezervnu kopiju<input type="file" accept=".json,application/json" data-import hidden></label></div>`;
+}
+function viewHome(){
+  const prev=addM(CUR,-1),ms=monthStats(CUR),pct=ms.expected?Math.round(ms.collected/ms.expected*100):0;
+  const open=openCharges(),late=open.filter(c=>c.dueDate<TODAY),wait=open.filter(c=>c.dueDate>=TODAY&&c.dueDate.slice(0,7)<=CUR);
+  const lateClients=new Set(late.map(c=>c.clientId)).size;
+  const items=agenda(),daily=dailyItems(items),todo=daily.filter(x=>!x.done),soon=items.filter(x=>!x.done&&x.date>TODAY).slice(0,3);
+  const pays=S.charges.flatMap(c=>c.payments.map(p=>({c,p}))).filter(o=>clientById(o.c.clientId)).sort((a,b)=>b.p.date.localeCompare(a.p.date)).slice(0,5);
+  const hasData=S.clients.length||S.expenses.length;
+  const bkDays=S.backupAt?diffD(S.backupAt,TODAY):null;
+  const banner=!S.sample&&hasData&&(bkDays===null||bkDays>=14)?`<div class="banner"><div class="tx"><div class="t">Napravi rezervnu kopiju</div><div class="s">${bkDays===null?'Podaci još nisu sačuvani van telefona':`Poslednja pre ${bkDays} ${plural(bkDays,'dan','dana','dana')}`}</div></div><button class="btn sm sec" data-act="export">Sačuvaj</button></div>`:'';
+  return `<header class="top"><div class="logo" role="img" aria-label="MojTefter, powered by AT Design">${MARK}<div class="lg-txt">${WORD}<span class="pw">POWERED BY AT DESIGN</span></div></div>
+  <div class="rg"><button class="icon-btn hot" data-act="tab" data-v="stat" aria-label="Statistika">${ic('chart')}</button><button class="icon-btn" data-act="tab" data-v="settings" aria-label="Podešavanja">${ic('sliders')}</button>
+  <button class="icon-btn" data-act="daily" aria-label="Današnje obaveze">${ic('bell')}${todo.length?'<span class="dot"></span>':''}</button></div></header>
+  ${banner}
+  <button class="hero" data-act="tab" data-v="stat" aria-label="Otvori statistiku">
+    <div class="lab">Naplaćeno u ${mLoc(CUR)}</div>
+    <div class="big">${fmt(ms.collected)} <span>/ ${fmt(ms.expected)}</span></div>
+    <div class="lab">za rad u ${mLoc(prev)} · ${pct}%</div>
+    <div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div>
+    <div class="split"><div>Još da stigne<b>${fmt(Math.max(0,ms.expected-ms.collectedDue))}</b></div><div>Rashodi<b>${fmt(ms.expTotal)}</b></div><div>Ostaje ti<b>${fmt(ms.collected-ms.expTotal)}</b></div></div>
+  </button>
+  <div class="tiles">
+    <button class="tile" data-act="cfgo" data-v="duguju"><small>Za naplatu ovog meseca</small><b>${fmt(sum(wait,openOf))}</b></button>
+    <button class="tile" data-act="cfgo" data-v="duguju"><small>Kasni · ${lateClients} ${plural(lateClients,'klijent','klijenta','klijenata')}</small><b class="${late.length?'neg':''}">${fmt(sum(late,openOf))}</b></button>
+  </div>
+  <div class="quick">
+    <button data-act="sheet" data-v="pay"><span class="q">${ic('cash')}</span>Uplata</button>
+    <button data-act="sheet" data-v="job"><span class="q">${ic('briefcase')}</span>Posao</button>
+    <button data-act="sheet" data-v="exp"><span class="q">${ic('receipt')}</span>Rashod</button>
+    <button data-act="sheet" data-v="rem"><span class="q">${ic('task')}</span>Obaveza</button>
+  </div>
+  ${!S.clients.length?`<div class="banner"><div class="tx"><div class="t">Dodaj prvog klijenta</div><div class="s">Stalni plaćaju mesečno, povremeni po poslu</div></div><button class="btn sm" data-act="sheet" data-v="client">Dodaj</button></div>`:''}
+  <div class="sh"><h3>Danas</h3><button data-act="daily">Cela lista</button></div>
+  <div class="card">${daily.slice(0,6).map(agRow).join('')||'<div class="empty">Za danas nema obaveza</div>'}</div>
+  ${!todo.length&&soon.length?`<div class="sh"><h3>Uskoro</h3></div><div class="card">${soon.map(agRow).join('')}</div>`:''}
+  <div class="sh"><h3>Poslednje uplate</h3></div>
+  <div class="card">${pays.map(({c,p})=>`<button class="it" data-act="client" data-id="${c.clientId}"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${esc(clientById(c.clientId).name)}</div><div class="s">${c.kind==='stalni'?'Stalni · '+mName(c.period):c.kind==='dug'?'Dug pri unosu':'Posao · '+esc(c.desc)}</div></div><div class="amt"><span class="pos">+${fmt(p.amount)}</span><div class="s" style="font-weight:400">${dS(p.date)}</div></div></button>`).join('')||'<div class="empty">Još nema uplata</div>'}</div>
+  ${S.sample?'<p class="note">Prikazani su primer podaci. Kad budeš spreman, u podešavanjima izaberi „Počni od nule“.</p>':''}`;
+}
+function clientRows(){
+  const q=U.q.trim().toLowerCase();
+  const list=S.clients.filter(c=>(U.cf==='svi'||(U.cf==='duguju'?clientOpen(c.id)>0:c.type===U.cf))&&(!q||c.name.toLowerCase().includes(q)))
+    .sort((a,b)=>clientLate(b.id)-clientLate(a.id)||clientOpen(b.id)-clientOpen(a.id)||a.name.localeCompare(b.name,'sr'));
+  if(!list.length)return `<div class="empty">${q?'Nema klijenta sa tim imenom':S.clients.length?'Nema klijenata u ovoj grupi':'Još nemaš klijente'}</div>`;
+  return list.map(c=>{
+    const o=clientOpen(c.id),l=clientLate(c.id),jobs=S.charges.filter(x=>x.clientId===c.id&&x.kind==='posao').length,cs=clientState(c);
+    const sub=c.type==='stalni'?(cs==='pauza'?'Stalni · pauzirano':cs==='zavrseno'?'Stalni · završeno':`Stalni · ${fmt(c.amount)} mesečno · do ${c.dueDay}.`):`Povremeni · ${jobs} ${plural(jobs,'posao','posla','poslova')}`;
+    return `<button class="it" data-act="client" data-id="${c.id}"><div class="av ${o>0?(l>0?'red':'amber'):'green'}">${esc(inits(c.name))}</div>
+    <div class="tx"><div class="t">${esc(c.name)}</div><div class="s">${sub}</div></div>
+    <div class="amt">${o>0?`<span class="neg">${fmt(o)}</span><div>${l>0?'<span class="pill p-red">kasni</span>':'<span class="pill p-amber">za naplatu</span>'}</div>`:'<span class="pill p-green">uredno</span>'}</div></button>`;
+  }).join('');
+}
+function viewClients(){
+  const total=sum(S.clients,c=>clientOpen(c.id)),late=sum(S.clients,c=>clientLate(c.id));
+  return `<div class="ph"><h1>Klijenti</h1><button class="btn sm" data-act="sheet" data-v="client">${ic('userplus')} Novi</button></div>
+  <div class="sum"><div><small>Ukupno ti duguju</small><b class="${total?'neg':''}">${fmt(total)}</b></div><div style="text-align:right"><small>Od toga kasni</small><b class="sm2">${fmt(late)}</b></div></div>
+  <label class="search">${ic('search')}<input id="q" type="search" placeholder="Traži klijenta" value="${esc(U.q)}" aria-label="Traži klijenta" autocomplete="off"></label>
+  <div class="seg">${[['stalni','Stalni'],['povremeni','Povremeni'],['svi','Svi'],['duguju','Dugovi']].map(([v,l])=>`<button class="${U.cf===v?'on':''}" data-act="cf" data-v="${v}">${l}</button>`).join('')}</div>
+  <div class="card" id="clist">${clientRows()}</div>`;
+}
+function chargeRow(x){
+  const st=statusOf(x),p=paidOf(x),c=clientById(x.clientId);
+  let pill;
+  if(x.void)pill='<span class="pill p-grey">otpisano</span>';
+  else if(st==='placeno')pill='<span class="pill p-green">plaćeno</span>';
+  else if(st==='kasni')pill=`<span class="pill p-red">kasni ${diffD(x.dueDate,TODAY)} d</span>`;
+  else pill=`<span class="pill p-amber">${p>0?'delimično':'za naplatu'}</span>`;
+  const sub=st==='placeno'&&!x.void?`Legla ${dS(lastPay(x))}`:`Rok ${dS(x.dueDate)}${p>0?' · plaćeno '+fmt(p):''}`;
+  const changed=x.kind==='stalni'&&!x.void&&c&&x.amount!==c.amount;
+  return `<button class="it" data-act="charge" data-id="${x.id}"><div class="av ${x.void?'grey':st==='placeno'?'green':st==='kasni'?'red':'amber'}">${ic(st==='placeno'?'check':st==='kasni'?'alert':'clock')}</div>
+  <div class="tx"><div class="t">${x.kind==='stalni'?'Mesečno · '+mName(x.period):esc(x.desc)}${changed?' <span class="pill p-grey">izmenjeno</span>':''}</div><div class="s">${sub}</div></div>
+  <div class="amt">${fmt(x.amount)}<div>${pill}</div></div></button>`;
+}
+const telHref=p=>'tel:'+p.replace(/[^\d+]/g,'');
+const intl=p=>{let n=p.replace(/[^\d+]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);else if(n.startsWith('0'))n='+381'+n.slice(1);else if(!n.startsWith('+'))n='+'+n;return n};
+function coopCard(c){
+  const st=clientState(c),cp=curPause(c),op=openPause(c);let txt,btns;
+  const b=(v,l)=>`<button class="btn sm sec" data-act="sheet" data-v="${v}" data-id="${c.id}">${l}</button>`;
+  if(st==='zavrseno'){txt=`Završena · poslednji mesec ${mL(c.end)}`;btns=b('reopen','Vrati')}
+  else if(st==='pauza'){txt=`Pauzirana od ${mL(cp.from)}${cp.to?` · nastavlja od ${mL(addM(cp.to,1))}`:''}`;btns=b('resume','Nastavi')+b('endc','Završi')}
+  else{txt=`Aktivna od ${mL(c.start)}${op?` · pauza od ${mL(op.from)}`:''}${c.end?` · do ${mL(c.end)}`:''}`;btns=(op?b('resume','Nastavi'):b('pause','Pauziraj'))+b('endc','Završi')}
+  return `<div class="sh"><h3>Saradnja</h3></div><div class="card"><div class="it"><div class="tx"><div class="s">${txt}</div></div><div class="row-acts">${btns}</div></div></div>`;
+}
+function viewClient(id){
+  const c=clientById(id);if(!c){U.client=null;return viewClients()}
+  const ch=S.charges.filter(x=>x.clientId===id).sort((a,b)=>b.dueDate.localeCompare(a.dueDate));
+  const o=sum(ch,openOf),late=sum(ch.filter(x=>statusOf(x)==='kasni'),openOf);
+  const last=ch.slice(0,8).reverse(),max=Math.max(1,...last.map(x=>x.amount));
+  const col=x=>{const s=statusOf(x);return x.void?'var(--line2)':s==='placeno'?'var(--green)':s==='kasni'?'var(--red)':'var(--amber)'};
+  const cb=[c.phone?`<a href="${esc(telHref(c.phone))}">${ic('phone')}Pozovi</a><a href="viber://chat?number=${encodeURIComponent(intl(c.phone))}">${ic('message')}Viber</a>`:'',c.email?`<a href="mailto:${esc(c.email)}">${ic('mail')}Mejl</a>`:''].join('');
+  return `<button class="back" data-act="backc">${ic('chevl')} Klijenti</button>
+  <div class="ccard">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h1 style="font-size:24px">${esc(c.name)}</h1><div class="s">${c.type==='stalni'?'Stalni klijent':'Povremeni klijent'}${c.phone?' · '+esc(c.phone):''}</div></div>
+    <button class="icon-btn" data-act="sheet" data-v="client" data-id="${id}" aria-label="Izmeni klijenta">${ic('edit')}</button></div>
+    ${cb?`<div class="cbtns">${cb}</div>`:''}
+    <div class="s" style="margin-top:16px">Trenutno duguje</div>
+    <div class="big ${o?'neg':'pos'}">${fmt(o)}</div>
+    ${late?`<span class="pill p-red">${fmt(late)} kasni</span>`:o?'<span class="pill p-amber">u roku</span>':'<span class="pill p-green">sve plaćeno</span>'}
+    ${c.type==='stalni'?`<div class="kv"><div><small>Mesečno</small><b>${fmt(c.amount)}</b></div><div><small>Plaća do</small><b>${c.dueDay}. u mes.</b></div><div><small>Faktura do</small><b>${c.invoiceDay}. u mes.</b></div></div>`
+      :`<div class="kv"><div><small>Poslova</small><b>${ch.filter(x=>x.kind==='posao').length}</b></div><div><small>Ukupno</small><b>${fmt(sum(ch,x=>x.amount))}</b></div><div><small>Plaćeno</small><b>${fmt(sum(ch,paidOf))}</b></div></div>`}
+    ${last.length>1?`<div class="hist">${last.map(x=>`<div style="height:${Math.max(8,x.amount/max*100)}%;background:${col(x)}" title="${esc(chLabel(x))}: ${fmt(x.amount)}"></div>`).join('')}</div><div class="hl">${last.map(x=>`<span>${x.kind==='stalni'?mName(x.period).slice(0,3):dS(x.dueDate)}</span>`).join('')}</div>`:''}
+    ${c.note?`<p class="s" style="margin:16px 0 0;font-size:14px">${esc(c.note)}</p>`:''}
+  </div>
+  <div class="acts"><button class="btn" data-act="sheet" data-v="pay" data-client="${id}">${ic('cash')} Uplata</button><button class="btn sec" data-act="sheet" data-v="job" data-client="${id}">${ic('plus')} ${c.type==='stalni'?'Dodatni posao':'Novi posao'}</button></div>
+  ${c.type==='stalni'?coopCard(c):''}
+  <div class="sh"><h3>Istorija</h3><span class="s">dodirni stavku za izmenu</span></div>
+  <div class="card">${ch.map(chargeRow).join('')||`<div class="empty">${c.type==='stalni'?'Prvo zaduženje stiže kad prođe prvi mesec rada':'Dodaj prvi posao za ovog klijenta'}</div>`}</div>`;
+}
+function expRow(x,carried){
+  const late=!x.paidDate&&x.date<TODAY;
+  const when=x.paidDate?'plaćeno '+dS(x.paidDate):'rok '+dS(x.date);
+  return `<div class="it ${x.paidDate?'done':''}"><button class="chk ${x.paidDate?'on':''}" data-act="expt" data-id="${x.e.id}" data-m="${x.key}" aria-label="${x.paidDate?'Vrati na neplaćeno':'Označi kao plaćeno'}">${ic('check')}</button>
+  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="t">${esc(x.e.name)}</div><div class="s">${carried?cap(mL(x.key)):x.e.recurring?'Svaki mesec':'Samo ovaj mesec'} · ${when}</div></button>
+  <div class="amt">${fmt(x.amount)}${late?'<div><span class="pill p-red">kasni</span></div>':''}</div></div>`;
+}
+function upRowExp(x){
+  const late=!x.paidDate&&x.date<TODAY?diffD(x.date,TODAY):0,done=!!x.paidDate,due=!done&&x.date<=TODAY;
+  return `<div class="it ${done?'done':''} ${due?'due':''}"><button class="chk ${done?'on':''}" data-act="expt" data-id="${x.e.id}" data-m="${x.key}" aria-label="${done?'Vrati na neplaćeno':'Označi kao plaćeno'}">${ic('check')}</button>
+  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="t">${esc(x.e.name)}</div><div class="s">${x.key<CUR?'preneto · za '+mName(x.key):x.e.recurring?'Stalni':'Povremeni'}</div></button>
+  <div class="amt">${fmt(x.amount)}<div class="s">${done?'plaćeno '+dS(x.paidDate):x.date===TODAY?'danas':dS(x.date)}</div>${late?`<span class="pill p-red">${late} d</span>`:''}</div></div>`;
+}
+function upRowIn(c){
+  const o=openOf(c),done=o<=0,late=!done&&c.dueDate<TODAY?diffD(c.dueDate,TODAY):0,cl=clientById(c.clientId);
+  return `<div class="it ${done?'done':''}"><button class="chk ${done?'on':''}" data-act="${done?'charge':'sheet'}" data-v="pay" data-charge="${c.id}" data-id="${c.id}" aria-label="${done?'Detalji uplate':'Evidentiraj uplatu'}">${ic('check')}</button>
+  <button class="tx" data-act="charge" data-id="${c.id}"><div class="t">${esc(cl.name)}</div><div class="s">${esc(chLabel(c))}${paidOf(c)>0&&!done?' · ostatak':''}</div></button>
+  <div class="amt"><span class="${done?'':'pos'}">${fmt(done?c.amount:o)}</span><div class="s">${done?'leglo':c.dueDate===TODAY?'danas':dS(c.dueDate)}</div>${late?`<span class="pill p-red">${late} d</span>`:''}</div></div>`;
+}
+/* sve stavke jednog meseca za kalendar: fakture, rashodi, uplate i ručne obaveze */
+function calItems(m){
+  const items=[],prev=addM(m,-1);
+  S.clients.filter(c=>c.type==='stalni'&&billable(c,prev)).forEach(c=>{
+    const k=`inv-${c.id}-${m}`,on=S.done[k]||null;if(m<CUR&&!on)return;
+    items.push({key:k,type:'faktura',date:dayIn(m,c.invoiceDay||1),title:'Pošalji fakturu · '+c.name,sub:`za ${mName(prev)} · ${fmt(c.amount)}`,done:!!on,doneOn:on,clientId:c.id});
+  });
+  expensesFor(m).forEach(x=>items.push({key:`exp-${x.e.id}-${x.key}`,type:'rashod',date:x.date,title:'Plati · '+x.e.name,sub:fmt(x.amount),done:!!x.paidDate,doneOn:x.paidDate,expId:x.e.id,m:x.key}));
+  S.charges.filter(c=>c.dueDate.startsWith(m)&&c.amount>0&&clientById(c.clientId)).forEach(c=>{const o=openOf(c);
+    items.push({key:'chg-'+c.id,type:'naplata',date:c.dueDate,title:'Uplata · '+clientById(c.clientId).name,sub:`${fmt(o>0?o:c.amount)} · ${chLabel(c)}`,done:o<=0,doneOn:o<=0?(lastPay(c)||null):null,chargeId:c.id})});
+  S.reminders.forEach(r=>{const dt=r.done?(r.doneDate||r.date):(r.date<TODAY?TODAY:r.date);if(!dt.startsWith(m))return;
+    items.push({key:'rem-'+r.id,type:'obaveza',date:dt,title:r.title,sub:!r.done&&r.date<TODAY?`preneto od ${dS(r.date)}`:(r.note||''),done:r.done,doneOn:r.doneDate,remId:r.id})});
+  items.forEach(x=>AG.set(x.key,x));
+  return items;
+}
+function viewCal(){
+  const m=U.cm,items=calItems(m),off=(parseD(m+'-01').getDay()+6)%7,n=dim(m),by={};
+  items.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
+  let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+  for(let i=1;i<=n;i++){const dt=dayIn(m,i),its=by[dt]||[],open=its.filter(x=>!x.done),red=open.some(x=>x.date<TODAY||(x.type==='rashod'&&x.date===TODAY));
+    cells+=`<button class="cd ${dt===TODAY?'today':''} ${dt===U.cd?'sel':''} ${dt<TODAY?'past':''} ${its.length?'':'empty-i'}" data-act="cday" data-v="${dt}" aria-label="${i}. ${mName(m)}, ${its.length} ${plural(its.length,'stavka','stavke','stavki')}"><span>${i}</span><i class="${red?'r':open.length?'':'ok'}"></i></button>`}
+  const sel=U.cd.startsWith(m)?U.cd:null,d=sel?parseD(sel):null;
+  const list=sel?(by[sel]||[]).sort((a,b)=>(a.done-b.done)||((a.type!=='obaveza')-(b.type!=='obaveza'))):[];
+  return `<div class="mon"><button data-act="cm" data-v="-1" aria-label="Prethodni mesec">${ic('chevl')}</button><b>${cap(mL(m))}</b><button data-act="cm" data-v="1" aria-label="Sledeći mesec">${ic('chevr')}</button></div>
+  <div class="cal"><div class="wd">${['P','U','S','Č','P','S','N'].map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">${cells}</div></div>
+  ${sel?`<div class="dayh"><b>${sel===TODAY?'Danas':cap(DOW[d.getDay()])}</b> · ${sel===TODAY?DOW[d.getDay()]+', ':''}${d.getDate()}. ${mName(m)}</div>
+  <form class="qadd" data-form="quick" novalidate><input type="hidden" name="date" value="${sel}"><input id="qadd" name="title" placeholder="Nova obaveza za ovaj dan" aria-label="Nova obaveza za ovaj dan" autocomplete="off" enterkeyhint="done"><button class="btn sm">Dodaj</button></form>
+  <div class="card">${list.map(agRow).join('')||'<div class="empty">Za ovaj dan nema ništa</div>'}</div>`:''}`;
+}
+function viewAgenda(){
+  const seg=`<div class="seg">${[['pregled','Pregled'],['kalendar','Kalendar']].map(([v,l])=>`<button class="${U.seg===v?'on':''}" data-act="aseg" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="ph"><h1>Obaveze</h1><button class="btn sm" data-act="sheet" data-v="rem" data-date="${U.seg==='kalendar'?U.cd:TODAY}">${ic('plus')} Obaveza</button></div>${seg}`;
+  if(U.seg==='kalendar')return head+viewCal();
+  const items=agenda(),d=parseD(TODAY);
+  const isTask=x=>x.type==='obaveza'||x.type==='faktura';
+  const today=items.filter(x=>isTask(x)&&((!x.done&&x.date<=TODAY)||x.doneOn===TODAY)).sort((a,b)=>(a.done-b.done)||((a.type!=='obaveza')-(b.type!=='obaveza')));
+  return `${head}
+  <div class="dayh"><b>Danas</b> · ${DOW[d.getDay()]}, ${d.getDate()}. ${mName(CUR)}</div>
+  <form class="qadd" data-form="quick" novalidate><input id="qadd" name="title" placeholder="Nova obaveza za danas" aria-label="Nova obaveza za danas" autocomplete="off" enterkeyhint="done"><button class="btn sm">Dodaj</button></form>
+  <div class="grp"><span>Danas</span><span>${today.filter(x=>x.done).length} od ${today.length}</span></div>
+  <div class="card">${today.map(agRow).join('')||'<div class="empty">Upiši šta danas treba da uradiš</div>'}</div>
+  <p class="note">Nezavršene obaveze prelaze na sledeći dan.</p>`;
+}
+/* finansije: prihodi i rashodi, realizovani i nadolazeći */
+function paidExpIn(m){
+  return S.expenses.flatMap(e=>Object.entries(e.paid).filter(([k,dt])=>dt&&dt.startsWith(m)).map(([k,dt])=>{const o=expOcc(e,k);return {e,key:k,amount:e.amount,date:o?o.date:dt,paidDate:dt}}))
+    .sort((a,b)=>a.paidDate.localeCompare(b.paidDate));
+}
+function viewFin(){
+  const segb=(act,cur,opts,cls='')=>`<div class="seg ${cls}">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const inc=U.fs==='prihodi',real=U.fr==='real';
+  const head=`<div class="ph"><h1>Finansije</h1>${inc?`<button class="btn sm" data-act="sheet" data-v="pay">${ic('plus')} Uplata</button>`:`<button class="btn sm" data-act="sheet" data-v="exp">${ic('plus')} Rashod</button>`}</div>
+  ${segb('fseg',U.fs,[['prihodi','Prihodi'],['rashodi','Rashodi']])}${segb('fsub',U.fr,[['real','Realizovani'],['dolazi','Nadolazeći']],'sub')}`;
+  const mon=`<div class="mon"><button data-act="fm" data-v="-1" aria-label="Prethodni mesec">${ic('chevl')}</button><b>${cap(mL(U.fm))}${U.fm===CUR?' · tekući':''}</b><button data-act="fm" data-v="1" aria-label="Sledeći mesec" ${U.fm>=CUR?'disabled':''}>${ic('chevr')}</button></div>`;
+  const grp=(t,list,row,amt,cls='')=>list.length?`<div class="grp ${cls}"><span>${t}</span><span>${amt}</span></div><div class="card">${list.map(row).join('')}</div>`:'';
+  const h30=addD(TODAY,30);
+  if(inc&&real){
+    const pays=S.charges.flatMap(c=>c.payments.filter(p=>p.date.startsWith(U.fm)).map(p=>({c,p}))).filter(o=>clientById(o.c.clientId)).sort((a,b)=>b.p.date.localeCompare(a.p.date));
+    const st=pays.filter(o=>o.c.kind==='stalni'),jobs=pays.filter(o=>o.c.kind!=='stalni'),tot=l=>fmt(sum(l,o=>o.p.amount));
+    const row=o=>`<button class="it" data-act="client" data-id="${o.c.clientId}"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${esc(clientById(o.c.clientId).name)}</div><div class="s">${o.c.kind==='stalni'?'za '+mName(o.c.period):esc(o.c.desc)}</div></div><div class="amt"><span class="pos">+${fmt(o.p.amount)}</span><div class="s">${dS(o.p.date)}</div></div></button>`;
+    return `${head}${mon}<div class="sum"><div><small>Naplaćeno u ${mLoc(U.fm)}</small><b class="pos">${tot(pays)}</b></div><div style="text-align:right"><small>Uplata</small><b class="sm2">${pays.length}</b></div></div>
+    ${grp('Stalni klijenti',st,row,tot(st))}${grp('Poslovi i ostalo',jobs,row,tot(jobs))}${pays.length?'':'<div class="empty">U ovom mesecu nema uplata</div>'}`;
+  }
+  if(inc){
+    const open=openCharges().sort((a,b)=>a.dueDate.localeCompare(b.dueDate)),late=open.filter(c=>c.dueDate<TODAY),soon=open.filter(c=>c.dueDate>=TODAY&&c.dueDate<=h30),later=open.filter(c=>c.dueDate>h30);
+    const tot=l=>fmt(sum(l,openOf));
+    return `${head}<div class="sum"><div><small>Očekuješ ukupno</small><b>${tot(open)}</b></div><div style="text-align:right"><small>Od toga kasni</small><b class="sm2 ${late.length?'neg':''}">${tot(late)}</b></div></div>
+    ${grp('Kasni',late,upRowIn,tot(late),'red')}${grp('U narednih 30 dana',soon,upRowIn,tot(soon))}${grp('Kasnije',later,upRowIn,tot(later))}${open.length?'':'<div class="empty">Niko ti ništa ne duguje</div>'}`;
+  }
+  if(real){
+    const list=paidExpIn(U.fm),tot=l=>fmt(sum(l,x=>x.amount));
+    return `${head}${mon}<div class="sum"><div><small>Plaćeno u ${mLoc(U.fm)}</small><b>${tot(list)}</b></div><div style="text-align:right"><small>Računa</small><b class="sm2">${list.length}</b></div></div>
+    ${grp('Plaćeni rashodi',list,upRowExp,tot(list))}${list.length?'':'<div class="empty">U ovom mesecu nema plaćenih rashoda</div>'}`;
+  }
+  const h60=addD(TODAY,60),all=[...expCarry(CUR),...expensesFor(CUR),...expensesFor(addM(CUR,1)),...expensesFor(addM(CUR,2))].filter(x=>!x.paidDate&&x.date<=h60).sort((a,b)=>a.date.localeCompare(b.date));
+  const late=all.filter(x=>x.date<TODAY),today=all.filter(x=>x.date===TODAY),soon=all.filter(x=>x.date>TODAY&&x.date<=h30),later=all.filter(x=>x.date>h30),tot=l=>fmt(sum(l,x=>x.amount));
+  const defs=S.expenses.filter(e=>e.recurring&&(!e.end||e.end>=CUR)).sort((a,b)=>a.day-b.day);
+  return `${head}<div class="sum"><div><small>Za plaćanje, 60 dana</small><b>${tot(all)}</b></div><div style="text-align:right"><small>Kasni ili danas</small><b class="sm2 ${late.length||today.length?'neg':''}">${tot([...late,...today])}</b></div></div>
+  ${grp('Kasni',late,upRowExp,tot(late),'red')}${grp('Danas',today,upRowExp,tot(today),'red')}${grp('U narednih 30 dana',soon,upRowExp,tot(soon))}${grp('Kasnije',later,upRowExp,tot(later))}
+  ${all.length?'':'<div class="empty">Nema rashoda za plaćanje</div>'}
+  ${defs.length?`<div class="grp"><span>Stalni rashodi</span><span>${fmt(sum(defs,e=>e.amount))} mesečno</span></div><div class="card">${defs.map(e=>`<button class="it" data-act="sheet" data-v="exp" data-id="${e.id}"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">${esc(e.name)}</div><div class="s">svakog ${e.day}. u mesecu${e.end?' · do '+mL(e.end):''}</div></div><div class="amt">${fmt(e.amount)}</div></button>`).join('')}</div>`:''}`;
+}
+function firstMonth(){
+  const c=[CUR];
+  S.charges.forEach(x=>{c.push(x.dueDate.slice(0,7));x.payments.forEach(p=>c.push(p.date.slice(0,7)))});
+  S.expenses.forEach(e=>{c.push(e.start);Object.keys(e.paid).forEach(k=>c.push(k))});
+  return c.filter(Boolean).sort()[0];
+}
+function yearCards(){
+  const f=firstMonth(),y0=+f.slice(0,4),y1=+CUR.slice(0,4),out=[];
+  for(let y=y1;y>=y0;y--){
+    const from=y===y0?f:`${y}-01`,to=y===y1?CUR:`${y}-12`,ms=[];for(let k=from;k<=to;k=addM(k,1))ms.push(k);
+    const st=ms.map(monthStats),col=sum(st,d=>d.collected),ex=sum(st,d=>d.expTotal);
+    out.push(`<button class="yc ${y===y1?'cur':''}" data-act="smset" data-v="${to}" aria-label="Godina ${y}"><div class="yy">${y}</div><div class="tx"><div class="s">Prosek mesečno</div><div class="ya">${fmt(ms.length?col/ms.length:0)}</div></div><div class="ys s">Ukupno ${fmt(col)}<br>Čisto <span class="${col-ex<0?'neg':''}">${fmt(col-ex)}</span></div></button>`);
+  }
+  return out.join('');
+}
+function viewStats(){
+  const m=U.sm,ms=monthStats(m),net=ms.collected-ms.expTotal;
+  const months=[-5,-4,-3,-2,-1,0].map(i=>addM(m,i)),data=months.map(monthStats);
+  const max=Math.max(1,...data.map(d=>Math.max(d.expected,d.collected,d.expTotal))),hp=v=>Math.round(v/max*100);
+  const debt=S.clients.map(c=>({c,o:clientOpen(c.id),l:clientLate(c.id)})).filter(x=>x.o>0).sort((a,b)=>b.o-a.o),dmax=Math.max(1,...debt.map(x=>x.o));
+  const tot=ms.st+ms.pov||1;
+  return `<button class="back" data-act="tab" data-v="home">${ic('chevl')} Početna</button>
+  <div class="ph"><h1>Statistika</h1></div>
+  <div class="mon"><button data-act="sm" data-v="-1" aria-label="Prethodni mesec">${ic('chevl')}</button><b>${cap(mL(m))}${m===CUR?' · tekući':''}</b><button data-act="sm" data-v="1" aria-label="Sledeći mesec">${ic('chevr')}</button></div>
+  <div class="kpis"><button class="kpi hot" data-act="sheet" data-v="kpi" data-k="naplaceno" data-m="${m}"><small>Naplaćeno ›</small><b>${fmt(ms.collected)}</b></button><button class="kpi" data-act="sheet" data-v="kpi" data-k="ocekivano" data-m="${m}"><small>Očekivano ›</small><b>${fmt(ms.expected)}</b></button>
+  <button class="kpi" data-act="sheet" data-v="kpi" data-k="rashodi" data-m="${m}"><small>Rashodi ›</small><b>${fmt(ms.expTotal)}</b></button><div class="kpi"><small>Čisto</small><b class="${net<0?'neg':'pos'}">${fmt(net)}</b></div></div>
+  <div class="chart"><div class="sh" style="margin:0"><h3>Poslednjih 6 meseci</h3></div>
+  <div class="leg"><span><i style="background:var(--line2)"></i>Očekivano</span><span><i style="background:var(--red)"></i>Naplaćeno</span><span><i style="background:var(--muted)"></i>Rashodi</span></div>
+  <div class="cols">${months.map((mm,i)=>`<button class="col ${mm===m?'on':''}" data-act="smset" data-v="${mm}" aria-label="${cap(mName(mm))}: naplaćeno ${fmt(data[i].collected)}"><div class="pair"><i style="height:${hp(data[i].expected)}%;background:var(--line2)"></i><i style="height:${hp(data[i].collected)}%;background:var(--red)"></i><i style="height:${hp(data[i].expTotal)}%;background:var(--muted)"></i></div><span>${mName(mm).slice(0,3)}</span></button>`).join('')}</div></div>
+  <div class="sh"><h3>Naplata u ${mLoc(m)}</h3></div>
+  <div class="card" style="padding:16px">
+    <div style="display:flex;justify-content:space-between"><span>Stalni klijenti</span><b style="font-weight:600">${fmt(ms.st)}</b></div><div class="dbar"><i style="width:${ms.st/tot*100}%"></i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px"><span>Povremeni poslovi</span><b style="font-weight:600">${fmt(ms.pov)}</b></div><div class="dbar"><i style="width:${ms.pov/tot*100}%;background:var(--amber)"></i></div>
+    <div class="s" style="margin-top:16px">Platilo na vreme: ${ms.onTime} od ${ms.dueCount} · plaćeni rashodi ${fmt(ms.expPaid)} od ${fmt(ms.expTotal)}</div>
+  </div>
+  <div class="sh"><h3>Dugovanja</h3><span class="s">${fmt(sum(debt,x=>x.o))}</span></div>
+  <div class="card">${debt.map(x=>`<button class="it" data-act="client" data-id="${x.c.id}" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><span class="t">${esc(x.c.name)}</span><span class="amt ${x.l?'neg':''}">${fmt(x.o)}</span></div><div class="dbar"><i style="width:${x.o/dmax*100}%;${x.l?'':'background:var(--amber)'}"></i></div><div class="s" style="margin-top:4px">${x.l?fmt(x.l)+' kasni':'u roku'}</div></button>`).join('')||'<div class="empty">Niko ti ništa ne duguje</div>'}</div>
+  <div class="sh"><h3>Godišnja statistika</h3></div>
+  <div class="years">${yearCards()}</div>`;
+}
+function viewSettings(){
+  const pinOn=!!S.pin,segm=(act,cur,opts)=>`<div class="seg mini">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `<button class="back" data-act="tab" data-v="home">${ic('chevl')} Početna</button>
+  <div class="ph"><h1>Podešavanja</h1></div>
+  <div class="grp"><span>Zaštita</span></div>
+  <div class="card">
+    <div class="it"><div class="av grey">${ic('lock')}</div><div class="tx"><div class="t">PIN kod</div><div class="s">${pinOn?'Uključen · traži se pri otvaranju':'Isključen'}</div></div>${pinOn?'<button class="btn sm sec" data-act="pin" data-v="change">Promeni</button>':'<button class="btn sm" data-act="pin" data-v="set">Uključi</button>'}</div>
+    ${pinOn?`<button class="it" data-act="pin" data-v="off"><div class="av grey">${ic('x')}</div><div class="tx"><div class="t">Isključi PIN</div></div>${ic('chevr')}</button>`:''}
+  </div>
+  <div class="grp"><span>Prikaz</span></div>
+  <div class="card">
+    <div class="it"><div class="tx"><div class="t">Valuta</div><div class="s">Menja oznaku, ne preračunava</div></div>${segm('setcur',S.cur,[['EUR','€'],['RSD','din']])}</div>
+    <div class="it"><div class="tx"><div class="t">Tema</div></div>${segm('settheme',S.theme||'',[['','Sistem'],['light','Svetla'],['dark','Tamna']])}</div>
+  </div>
+  <div class="grp"><span>Rezervna kopija</span></div>
+  <div class="card">
+    <button class="it" data-act="export"><div class="av grey">${ic('download')}</div><div class="tx"><div class="t">Sačuvaj kopiju</div><div class="s">${S.backupAt?'Poslednja '+dS(S.backupAt)+S.backupAt.slice(0,4)+'.':'Još nijedna'}</div></div>${ic('chevr')}</button>
+    <label class="it"><div class="av grey">${ic('upload')}</div><div class="tx"><div class="t">Učitaj kopiju</div><div class="s">Zamenjuje podatke na ovom telefonu</div></div>${ic('chevr')}<input type="file" accept=".json,application/json" data-import hidden></label>
+  </div>
+  <div class="grp"><span>Podaci</span></div>
+  <div class="card">
+    <button class="it" data-act="reset"><div class="av grey">${ic('reset')}</div><div class="tx"><div class="t">Vrati primer podatke</div><div class="s">Za isprobavanje aplikacije</div></div>${ic('chevr')}</button>
+    <button class="it red" data-act="wipe"><div class="av red">${ic('trash')}</div><div class="tx"><div class="t">Počni od nule</div><div class="s">Briše klijente, uplate, rashode i obaveze</div></div>${ic('chevr')}</button>
+  </div>
+  <p class="note">Podaci se čuvaju samo na ovom telefonu i ne šalju se nigde. Kopiju čuvaj na sigurnom mestu, na primer u iCloud ili Google Drive.</p>`;
+}
+function renderNav(){
+  const nav=$('#nav');
+  if(U.tab==='welcome'){nav.classList.add('hide');return}
+  nav.classList.remove('hide');
+  const due=agenda().filter(x=>!x.done&&x.date<=TODAY).length;
+  const T=[['home','home','Početna'],['klijenti','users','Klijenti'],null,['rokovnik','calendar','Obaveze'],['fin','wallet','Finansije']];
+  nav.innerHTML=T.map(t=>t?`<button class="${U.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}" ${U.tab===t[0]?'aria-current="page"':''}>${ic(t[1])}<span>${t[2]}</span>${t[0]==='rokovnik'&&due?`<span class="badge">${due}</span>`:''}</button>`:`<button class="fab" data-act="sheet" data-v="menu" aria-label="Dodaj">${ic('plus')}</button>`).join('');
+}
+function render(){
+  renderNav();
+  $('#screen').innerHTML=U.tab==='welcome'?viewWelcome():U.client?viewClient(U.client):({home:viewHome,klijenti:viewClients,rokovnik:viewAgenda,fin:viewFin,stat:viewStats,settings:viewSettings}[U.tab]||viewHome)();
+}
+const go=()=>{render();$('#screen').scrollTop=0};
+const commit=(r=true)=>{save();if(r)render()};
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)};
+const applyTheme=()=>{if(S.theme)document.documentElement.dataset.theme=S.theme;else delete document.documentElement.dataset.theme};
+
+/* ---------- listovi ---------- */
+let closeT;
+function openSheet(html){clearTimeout(closeT);const r=$('#sheet');r.innerHTML=`<div class="ov" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.add('open')))}
+function closeSheet(){const r=$('#sheet');r.classList.remove('open');clearTimeout(closeT);closeT=setTimeout(()=>{if(!r.classList.contains('open'))r.innerHTML=''},320)}
+const confirmSheet=(t,txt,btn,act,id='')=>openSheet(`<h2>${t}</h2><p class="lead">${txt}</p><div class="acts"><button class="btn sec" data-act="close">Odustani</button><button class="btn" data-act="${act}" data-id="${id}">${btn}</button></div>`);
+const fail=(f,m)=>{f.querySelector('[data-err]').textContent=m;return false};
+const monthRange=(from,to,sel)=>{if(sel&&sel<from)from=sel;if(sel&&sel>to)to=sel;let o='';for(let m=from;m<=to;m=addM(m,1))o+=`<option value="${m}" ${m===sel?'selected':''}>${cap(mL(m))}</option>`;return o};
+const monthOpts=sel=>monthRange(addM(CUR,-12),CUR,sel);
+const coopForm=(form,id,title,lead,label,sel,btn)=>`<form data-form="${form}" data-id="${id}" novalidate><h2>${title}</h2><p class="lead">${lead}</p><label class="f"><span>${label}</span><select name="m">${monthRange(addM(CUR,-12),addM(CUR,12),sel)}</select></label><div class="err" data-err></div><button class="btn full">${btn}</button></form>`;
+const SH={
+  menu:()=>`<h2>Dodaj</h2><p class="lead">Šta želiš da upišeš u tefter?</p><div class="card">${[['cash','Uplata','Klijent je platio','pay'],['briefcase','Povremeni posao','Jednokratni posao i naplata','job'],['userplus','Novi klijent','Stalni ili povremeni','client'],['receipt','Rashod','Stalni ili povremeni račun','exp'],['task','Obaveza','Za danas ili neki drugi dan','rem']].map(([i,t,s,v])=>`<button class="it" data-act="sheet" data-v="${v}"><div class="av red">${ic(i)}</div><div class="tx"><div class="t">${t}</div><div class="s">${s}</div></div>${ic('chevr')}</button>`).join('')}</div>`,
+  pay:d=>{
+    const opts=openCharges().filter(c=>!d.client||c.clientId===d.client).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+    if(!opts.length)return `<h2>Uplata</h2><p class="lead">Nema otvorenih dugovanja${d.client?' za ovog klijenta':''}. Prvo dodaj posao ili sačekaj sledeći obračun.</p><button class="btn full" data-act="sheet" data-v="job" ${d.client?`data-client="${d.client}"`:''}>${ic('plus')} Dodaj posao</button>`;
+    const sel=chargeById(d.charge)&&openOf(chargeById(d.charge))>0?d.charge:opts[0].id;
+    return `<form data-form="pay" novalidate><h2>Evidentiraj uplatu</h2><p class="lead">Novac je legao na račun.</p>
+    <label class="f"><span>Za šta je uplata</span><select name="charge" id="paych">${opts.map(c=>`<option value="${c.id}" data-open="${openOf(c)}" ${c.id===sel?'selected':''}>${esc(clientById(c.clientId).name)} · ${esc(chLabel(c))} · ${fmt(openOf(c))}</option>`).join('')}</select></label>
+    <div class="two"><label class="f"><span>Iznos (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${openOf(chargeById(sel))}"></label><label class="f"><span>Datum uplate</span><input name="date" type="date" value="${TODAY}"></label></div>
+    <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj uplatu</button></form>`;
+  },
+  job:d=>{
+    const cl=[...S.clients].sort((a,b)=>(a.type===b.type?0:a.type==='povremeni'?-1:1)||a.name.localeCompare(b.name,'sr'));
+    const sel=d.client||(cl.find(c=>c.type==='povremeni')||{}).id;
+    return `<form data-form="job" novalidate><h2>Novi posao</h2><p class="lead">Jednokratni posao koji naplaćuješ posebno, i stalnim klijentima.</p>
+    <label class="f"><span>Klijent</span><select name="client" data-toggle="newc">${cl.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}${c.type==='stalni'?' (stalni)':''}</option>`).join('')}<option value="__new" ${cl.length?'':'selected'}>+ Novi klijent</option></select></label>
+    <label class="f ${cl.length?'hide':''}" id="newc"><span>Ime novog klijenta</span><input name="newname" placeholder="Pekara Klas"></label>
+    <label class="f"><span>Opis posla</span><input name="desc" placeholder="Dizajn letka za akciju"></label>
+    <div class="two"><label class="f"><span>Iznos (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="250"></label><label class="f"><span>Rok plaćanja</span><input name="due" type="date" value="${addD(TODAY,15)}"></label></div>
+    <label class="cbx"><input type="checkbox" name="paid"> Već je plaćeno danas</label>
+    <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj posao</button></form>`;
+  },
+  client:d=>{
+    const c=d.id?clientById(d.id):{name:'',type:'stalni',amount:'',dueDay:15,invoiceDay:1,start:addM(CUR,-1),phone:'',email:'',note:''};
+    const stl=c.type==='stalni';
+    return `<form data-form="client" data-id="${d.id||''}" novalidate><h2>${d.id?'Izmeni klijenta':'Novi klijent'}</h2><p class="lead">${d.id?'Promena iznosa važi od sledećeg obračuna.':'Stalni plaćaju svakog meseca za prethodni mesec, počev od prvog meseca rada.'}</p>
+    <label class="f"><span>Naziv</span><input name="name" value="${esc(c.name)}" placeholder="Petrović DOO"></label>
+    <div class="radio"><label><input type="radio" name="type" value="stalni" data-toggle="stalnif" ${stl?'checked':''}><span>Stalni<small>plaća svakog meseca</small></span></label><label><input type="radio" name="type" value="povremeni" data-toggle="stalnif" ${stl?'':'checked'}><span>Povremeni<small>plaća po poslu</small></span></label></div>
+    <div id="stalnif" class="${stl?'':'hide'}">
+      <div class="two"><label class="f"><span>Mesečni iznos (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${c.amount??''}" placeholder="500"></label><label class="f"><span>Plaća do (dan)</span><input name="dueDay" type="number" inputmode="numeric" min="1" max="31" value="${c.dueDay??15}"></label></div>
+      <div class="two"><label class="f"><span>Faktura do (dan)</span><input name="invoiceDay" type="number" inputmode="numeric" min="1" max="31" value="${c.invoiceDay??1}"></label><label class="f"><span>Prvi mesec rada</span><select name="start">${monthOpts(c.start||addM(CUR,-1))}</select></label></div>
+    </div>
+    ${d.id?'':`<div class="two"><label class="f"><span>Dug pri unosu (${sym()})</span><input name="debt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label><label class="f"><span>Rok za taj dug</span><input name="debtDue" type="date" value="${TODAY}"></label></div>`}
+    <div class="two"><label class="f"><span>Telefon</span><input name="phone" type="tel" inputmode="tel" value="${esc(c.phone)}" placeholder="064 123 4567"></label><label class="f"><span>Mejl</span><input name="email" type="email" inputmode="email" value="${esc(c.email)}" placeholder="ime@firma.rs"></label></div>
+    <label class="f"><span>Napomena</span><textarea name="note" placeholder="Šta radiš za ovog klijenta">${esc(c.note)}</textarea></label>
+    <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
+    ${d.id?`<button type="button" class="danger" data-act="delclient" data-id="${d.id}">${ic('trash')} Obriši klijenta</button>`:''}</form>`;
+  },
+  pause:d=>coopForm('pause',d.id,'Pauziraj saradnju','Za mesece pauze ne upisuje se dugovanje. Saradnju nastavljaš kad hoćeš.','Prvi mesec bez rada',CUR,'Pauziraj'),
+  resume:d=>coopForm('resume',d.id,'Nastavi saradnju','Od tog meseca se ponovo upisuje mesečno dugovanje.','Ponovo radiš od',CUR,'Nastavi'),
+  endc:d=>coopForm('endc',d.id,'Završi saradnju','Dugovanja do tog meseca ostaju. Posle njega se ništa ne upisuje.','Poslednji mesec rada',addM(CUR,-1),'Završi'),
+  reopen:d=>coopForm('reopen',d.id,'Vrati saradnju','Meseci između kraja i povratka se ne naplaćuju.','Ponovo radiš od',CUR,'Vrati'),
+  exp:d=>{
+    const e=d.id?S.expenses.find(x=>x.id===d.id):{name:'',amount:'',recurring:true,day:15,date:TODAY,start:CUR,end:null};
+    return `<form data-form="exp" data-id="${d.id||''}" novalidate><h2>${d.id?'Izmeni rashod':'Novi rashod'}</h2><p class="lead">Neplaćen rashod se prenosi u sledeći mesec dok ga ne platiš.</p>
+    <label class="f"><span>Naziv</span><input name="name" value="${esc(e.name)}" placeholder="Knjigovođa"></label>
+    <label class="f"><span>Iznos (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${e.amount}" placeholder="50"></label>
+    <div class="radio"><label><input type="radio" name="rec" value="mes" data-toggle="expr" ${e.recurring?'checked':''}><span>Stalni<small>svaki mesec</small></span></label><label><input type="radio" name="rec" value="jed" data-toggle="expr" ${e.recurring?'':'checked'}><span>Povremeni<small>samo ovaj mesec</small></span></label></div>
+    <div id="expmes" class="${e.recurring?'':'hide'}">
+      <div class="two"><label class="f"><span>Rok (dan u mesecu)</span><input name="day" type="number" inputmode="numeric" min="1" max="31" value="${e.day||15}"></label><label class="f"><span>Od meseca</span><select name="start" data-toggle="expstart">${monthRange(addM(CUR,-12),addM(CUR,2),e.start||CUR)}</select></label></div>
+      ${d.id?`<label class="f"><span>Poslednji mesec</span><select name="end"><option value="">Još traje</option>${monthRange(e.start||CUR,addM(CUR,12),e.end)}</select></label>`
+        :`<label class="cbx hide" id="exppaid"><input type="checkbox" name="pastpaid" checked> Raniji meseci su već plaćeni</label>`}
+    </div>
+    <label class="f ${e.recurring?'hide':''}" id="expdate"><span>Datum</span><input name="date" type="date" value="${e.date||TODAY}"></label>
+    <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
+    ${d.id?`<button type="button" class="danger" data-act="delexp" data-id="${d.id}">${ic('trash')} Obriši rashod</button>`:''}</form>`;
+  },
+  rem:d=>{
+    const r=d.id?S.reminders.find(x=>x.id===d.id):{title:'',date:d.date||TODAY,note:'',done:false};
+    return `<form data-form="rem" data-id="${d.id||''}" novalidate><h2>${d.id?'Izmeni obavezu':'Nova obaveza'}</h2><p class="lead">Ako je ne završiš tog dana, prelazi na sledeći dan.</p>
+    <label class="f"><span>Šta treba uraditi</span><input name="title" value="${esc(r.title)}" placeholder="Pozovi klijenta zbog ponude"></label>
+    <label class="f"><span>Za dan</span><input name="date" type="date" value="${r.date}"></label>
+    <label class="f"><span>Napomena</span><textarea name="note">${esc(r.note)}</textarea></label>
+    ${d.id?`<label class="cbx"><input type="checkbox" name="done" ${r.done?'checked':''}> Urađeno</label>`:''}
+    <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
+    ${d.id?`<button type="button" class="danger" data-act="delrem" data-id="${d.id}">${ic('trash')} Obriši obavezu</button>`:''}</form>`;
+  },
+  kpi:d=>{
+    const m=d.m;
+    if(d.k==='naplaceno'){
+      const pays=S.charges.flatMap(c=>c.payments.filter(p=>p.date.startsWith(m)).map(p=>({c,p}))).filter(o=>clientById(o.c.clientId)).sort((a,b)=>a.p.date.localeCompare(b.p.date));
+      const st=pays.filter(o=>o.c.kind==='stalni'),jobs=pays.filter(o=>o.c.kind!=='stalni'),tot=l=>fmt(sum(l,o=>o.p.amount));
+      const row=o=>`<button class="it" data-act="client" data-id="${o.c.clientId}"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${esc(clientById(o.c.clientId).name)}</div><div class="s">${o.c.kind==='stalni'?'za '+mName(o.c.period):esc(o.c.desc)} · ${dS(o.p.date)}</div></div><div class="amt pos">+${fmt(o.p.amount)}</div></button>`;
+      return `<h2>Naplaćeno u ${mLoc(m)}</h2><p class="lead">Ukupno ${tot(pays)}</p>
+      ${st.length?`<div class="grp"><span>Stalni klijenti</span><span>${tot(st)}</span></div><div class="card">${st.map(row).join('')}</div>`:''}
+      ${jobs.length?`<div class="grp"><span>Naplaćeni poslovi</span><span>${tot(jobs)}</span></div><div class="card">${jobs.map(row).join('')}</div>`:''}
+      ${pays.length?'':'<div class="empty">U ovom mesecu nema uplata</div>'}`;
+    }
+    if(d.k==='ocekivano'){
+      const due=S.charges.filter(c=>c.dueDate.startsWith(m)&&clientById(c.clientId)&&c.amount>0).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+      const row=c=>{const st=statusOf(c),pl=st==='placeno'?'<span class="pill p-green">plaćeno</span>':st==='kasni'?'<span class="pill p-red">kasni</span>':'<span class="pill p-amber">za naplatu</span>';
+        return `<button class="it" data-act="charge" data-id="${c.id}"><div class="tx"><div class="t">${esc(clientById(c.clientId).name)}</div><div class="s">${esc(chLabel(c))} · rok ${dS(c.dueDate)}</div></div><div class="amt">${fmt(c.amount)}<div>${pl}</div></div></button>`};
+      return `<h2>Očekivano u ${mLoc(m)}</h2><p class="lead">Ukupno ${fmt(sum(due,c=>c.amount))} · naplaćeno ${fmt(sum(due,c=>Math.min(c.amount,paidOf(c))))}</p>
+      <div class="card">${due.map(row).join('')||'<div class="empty">Nema očekivanih uplata</div>'}</div>`;
+    }
+    const ex=expensesFor(m);
+    const row=x=>{const pl=x.paidDate?'<span class="pill p-green">plaćeno</span>':x.date<TODAY?'<span class="pill p-red">kasni</span>':'<span class="pill p-grey">za plaćanje</span>';
+      return `<button class="it" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="tx"><div class="t">${esc(x.e.name)}</div><div class="s">${x.e.recurring?'Stalni':'Povremeni'} · ${x.paidDate?'plaćeno '+dS(x.paidDate):'rok '+dS(x.date)}</div></div><div class="amt">${fmt(x.amount)}<div>${pl}</div></div></button>`};
+    return `<h2>Rashodi u ${mLoc(m)}</h2><p class="lead">Ukupno ${fmt(sum(ex,x=>x.amount))} · plaćeno ${fmt(sum(ex.filter(x=>x.paidDate),x=>x.amount))}</p>
+    <div class="card">${ex.map(row).join('')||'<div class="empty">Nema rashoda</div>'}</div>`;
+  },
+  charge:d=>{
+    const x=chargeById(d.id);if(!x)return '<p class="lead">Stavka ne postoji.</p>';const c=clientById(x.clientId),o=openOf(x);
+    return `<h2>${esc(c.name)}</h2><p class="lead">${x.kind==='stalni'?'Rad u '+mLoc(x.period):esc(x.desc)} · rok ${dS(x.dueDate)}</p>
+    <div class="grp"><span>Uplate</span><span>${fmt(paidOf(x))} od ${fmt(x.amount)}</span></div>
+    <div class="card">${x.payments.map((p,i)=>`<div class="it"><div class="av green">${ic('arrow')}</div><div class="tx"><div class="t">${fmt(p.amount)}</div><div class="s">legla ${dS(p.date)}</div></div><button class="icon-btn" data-act="delpay" data-id="${x.id}" data-i="${i}" aria-label="Obriši uplatu">${ic('trash')}</button></div>`).join('')||'<div class="empty">Još nema uplata</div>'}</div>
+    ${o>0?`<button class="btn full" data-act="sheet" data-v="pay" data-charge="${x.id}" style="margin-bottom:16px">${ic('cash')} Evidentiraj uplatu · ${fmt(o)}</button>`:''}
+    <form data-form="chargeamt" data-id="${x.id}" novalidate>
+      ${x.kind!=='stalni'?`<label class="f"><span>Opis</span><input name="desc" value="${esc(x.desc)}"></label>`:''}
+      <div class="two"><label class="f"><span>Iznos${x.kind==='stalni'?' za ovaj mesec':''} (${sym()})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${x.amount}"></label><label class="f"><span>Rok plaćanja</span><input name="due" type="date" value="${x.dueDate}"></label></div>
+      <div class="err" data-err></div><button class="btn sec full">Sačuvaj izmenu</button></form>
+    ${x.kind==='stalni'?(x.void?'':`<button class="danger" data-act="writeoff" data-id="${x.id}">${ic('x')} Otpiši ovaj mesec</button>`):`<button class="danger" data-act="delcharge" data-id="${x.id}">${ic('trash')} ${x.kind==='dug'?'Obriši dug':'Obriši posao'}</button>`}`;
+  }
+};
+function toggleAg(k){
+  const x=AG.get(k);if(!x)return;
+  if(x.type==='faktura'){if(S.done[k])delete S.done[k];else S.done[k]=TODAY;toast(S.done[k]?'Faktura označena kao poslata':'Vraćeno')}
+  else if(x.type==='rashod'){const e=S.expenses.find(z=>z.id===x.expId);if(e.paid[x.m]){delete e.paid[x.m];toast('Vraćeno na neplaćeno')}else{e.paid[x.m]=TODAY;toast('Rashod plaćen')}}
+  else if(x.type==='naplata'){return x.done?openSheet(SH.charge({id:x.chargeId})):openSheet(SH.pay({charge:x.chargeId}))}
+  else{const r=S.reminders.find(z=>z.id===x.remId);r.done=!r.done;r.doneDate=r.done?TODAY:null;toast(r.done?'Urađeno':'Vraćeno')}
+  commit();
+}
+function openAg(k){
+  const x=AG.get(k);if(!x)return;
+  if(x.type==='faktura'){U.client=x.clientId;go()}
+  else if(x.type==='rashod')openSheet(SH.exp({id:x.expId}));
+  else if(x.type==='naplata')openSheet(SH.charge({id:x.chargeId}));
+  else openSheet(SH.rem({id:x.remId}));
+}
+
+/* ---------- rezervna kopija ---------- */
+async function exportData(){
+  S.backupAt=TODAY;
+  const {pin,...data}=S,json=JSON.stringify({app:'mojtefter',ver:2,exportedAt:new Date().toISOString(),data}),name=`mojtefter-${TODAY}.json`;
+  let shared=false;
+  try{const file=new File([json],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'MojTefter kopija'});shared=true}}
+  catch(e){if(e&&e.name==='AbortError'){S.backupAt=null;return}}
+  if(!shared){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+  save();render();toast('Kopija sačuvana');
+}
+let PENDING=null;
+async function readImport(file){
+  let obj;try{obj=JSON.parse(await file.text())}catch(e){return toast('Fajl nije moguće pročitati')}
+  const d=obj&&obj.app==='mojtefter'?obj.data:obj;
+  if(!d||!Array.isArray(d.clients)||!Array.isArray(d.charges))return toast('Ovo nije MojTefter kopija');
+  if(U.tab==='welcome')return applyImport(d);
+  PENDING=d;
+  confirmSheet('Učitati kopiju?',`Podaci na ovom telefonu biće zamenjeni podacima iz kopije${obj.exportedAt?' od '+dS(iso(new Date(obj.exportedAt))):''}. Ovo ne može da se vrati.`,'Učitaj','import2');
+}
+function applyImport(d){
+  const keep={pin:S.pin,theme:S.theme};
+  S=migrate(JSON.parse(JSON.stringify(d)));S.pin=keep.pin;if(S.theme==null)S.theme=keep.theme;
+  ensureCharges(S);save();applyTheme();closeSheet();U={...U,tab:'home',client:null};go();toast('Kopija učitana');
+}
+
+/* ---------- PIN ---------- */
+const enc=s=>new TextEncoder().encode(s);
+async function hashPin(pin,salt,alg){
+  if(alg==='pbkdf2'&&crypto.subtle){
+    const key=await crypto.subtle.importKey('raw',enc(pin),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc(salt),iterations:150000,hash:'SHA-256'},key,256);
+    return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h=2166136261;for(let i=0;i<20000;i++){const s=salt+pin+i;for(let j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619)>>>0}}return h.toString(16);
+}
+async function makePin(pin){const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''),alg=crypto.subtle?'pbkdf2':'fnv';return {salt,alg,hash:await hashPin(pin,salt,alg)}}
+const checkPin=async pin=>S.pin&&await hashPin(pin,S.pin.salt,S.pin.alg)===S.pin.hash;
+let L=null,lockTimer=null;
+function lockOpen(mode){L={mode,step:mode==='set'?'new':'verify',buf:'',first:'',err:'',busy:false,shake:false,fails:L?L.fails:0,until:L?L.until:0};closeSheet();renderLock()}
+function renderLock(){
+  const el=$('#lock');
+  ['#screen','#nav','#sheet'].forEach(s=>{$(s).inert=!!L});$('#app').classList.toggle('locked',!!L);
+  if(!L){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  if(L.step==='forgot'){el.innerHTML=`<div class="lmark">${MARK}</div><h2>Zaboravljen PIN</h2><p class="lp">PIN ne može da se vrati. Jedini način je da obrišeš sve podatke sa ovog telefona, pa učitaš rezervnu kopiju ako je imaš.</p><div class="acts"><button class="btn sec" data-lk="back">Nazad</button><button class="btn" data-lk="wipe">Obriši sve</button></div>`;return}
+  const title=L.step==='verify'?(L.mode==='unlock'?'Unesi PIN':'Unesi trenutni PIN'):L.step==='new'?'Izaberi PIN od 4 cifre':'Ponovi PIN';
+  const wait=L.until>Date.now()?Math.ceil((L.until-Date.now())/1000):0,dis=wait?'disabled':'';
+  el.innerHTML=`<div class="lmark">${MARK}</div><h2>${title}</h2>
+  <div class="dots ${L.shake?'shake':''}" aria-label="${L.buf.length} od 4">${[0,1,2,3].map(i=>`<i class="${i<L.buf.length?'on':''}"></i>`).join('')}</div>
+  <div class="lerr" role="alert">${wait?`Previše pokušaja. Sačekaj ${wait} s`:esc(L.err)}</div>
+  <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}" ${dis}>${n}</button>`).join('')}<span></span><button data-k="0" ${dis}>0</button><button class="ghost" data-k="del" aria-label="Obriši cifru">${ic('del')}</button></div>
+  ${L.mode==='unlock'?'<button class="link" data-lk="forgot">Zaboravio sam PIN</button>':'<button class="link" data-lk="cancel">Odustani</button>'}`;
+  L.shake=false;
+}
+async function lockKey(k){
+  if(!L||L.busy||L.step==='forgot'||L.until>Date.now())return;
+  if(k==='del'){L.buf=L.buf.slice(0,-1);L.err='';return renderLock()}
+  if(L.buf.length>=4)return;
+  L.buf+=k;L.err='';renderLock();
+  if(L.buf.length<4)return;
+  const pin=L.buf;L.busy=true;
+  if(L.step==='verify'){
+    const ok=await checkPin(pin);L.busy=false;
+    if(ok){L.fails=0;
+      if(L.mode==='unlock'){L=null;renderLock();return}
+      if(L.mode==='off'){S.pin=null;save();L=null;renderLock();render();toast('PIN isključen');return}
+      L.step='new';L.buf='';return renderLock()}
+    L.fails++;L.buf='';L.err='Pogrešan PIN';L.shake=true;
+    if(L.fails>=5){L.fails=0;L.until=Date.now()+30000;clearInterval(lockTimer);lockTimer=setInterval(()=>{if(!L||L.until<=Date.now()){clearInterval(lockTimer);if(L)L.err=''}renderLock()},1000)}
+    return renderLock();
+  }
+  if(L.step==='new'){L.first=pin;L.step='again';L.buf='';L.busy=false;return renderLock()}
+  if(pin!==L.first){L.step='new';L.first='';L.buf='';L.err='PIN-ovi se ne poklapaju, pokušaj ponovo';L.shake=true;L.busy=false;return renderLock()}
+  S.pin=await makePin(pin);save();const ch=L.mode==='change';L=null;renderLock();render();toast(ch?'PIN promenjen':'PIN uključen');
+}
+$('#lock').addEventListener('click',e=>{
+  const k=e.target.closest('[data-k]');if(k)return lockKey(k.dataset.k);
+  const a=e.target.closest('[data-lk]');if(!a)return;const v=a.dataset.lk;
+  if(v==='cancel'){L=null;renderLock()}
+  else if(v==='forgot'){L.step='forgot';renderLock()}
+  else if(v==='back'){L.step='verify';L.buf='';renderLock()}
+  else if(v==='wipe'){try{localStorage.removeItem(LS)}catch(e){}S=blank();L=null;renderLock();applyTheme();U={...U,tab:'welcome',client:null};go()}
+});
+
+const A={
+  tab:d=>{U.tab=d.v;U.client=null;closeSheet();go()},
+  daily:()=>{U.tab='rokovnik';U.seg='pregled';U.client=null;closeSheet();go()},
+  cfgo:d=>{U.tab='klijenti';U.client=null;U.cf=d.v;go()},
+  settheme:d=>{S.theme=d.v||null;applyTheme();commit()},
+  setcur:d=>{S.cur=d.v;commit()},
+  start:d=>{S=d.v==='sample'?seed():blank();save();applyTheme();U={...U,tab:'home',client:null};go();if(d.v==='empty')toast('Tefter je spreman')},
+  sheet:d=>openSheet(SH[d.v](d)),
+  close:closeSheet,
+  client:d=>{closeSheet();U.client=d.id;if(!['klijenti','stat','home'].includes(U.tab))U.tab='klijenti';go()},
+  backc:()=>{U.client=null;go()},
+  cf:d=>{U.cf=d.v;render()},
+  aseg:d=>{U.seg=d.v;render()},
+  fseg:d=>{U.fs=d.v;render()},
+  fsub:d=>{U.fr=d.v;render()},
+  fm:d=>{const n=addM(U.fm,+d.v);if(n<=CUR&&n>=addM(CUR,-60))U.fm=n;render()},
+  cm:d=>{U.cm=addM(U.cm,+d.v);U.cd=U.cm===CUR?TODAY:U.cm+'-01';render()},
+  cday:d=>{U.cd=d.v;render()},
+  ag:d=>toggleAg(d.k),
+  agopen:d=>openAg(d.k),
+  expt:d=>{const e=S.expenses.find(x=>x.id===d.id);if(!e)return;if(e.paid[d.m]){delete e.paid[d.m];toast('Vraćeno na neplaćeno')}else{e.paid[d.m]=TODAY;toast('Rashod plaćen')}commit()},
+  sm:d=>{const n=addM(U.sm,+d.v);if(n<=addM(CUR,2))U.sm=n;render()},
+  smset:d=>{U.sm=d.v;render()},
+  em:d=>{const n=addM(U.em,+d.v);if(n<=addM(CUR,2)&&n>=addM(CUR,-24))U.em=n;render()},
+  charge:d=>openSheet(SH.charge(d)),
+  delpay:d=>{const c=chargeById(d.id);c.payments.splice(+d.i,1);commit();openSheet(SH.charge(d));toast('Uplata obrisana')},
+  delcharge:d=>{S.charges=S.charges.filter(c=>c.id!==d.id);closeSheet();commit();toast('Obrisano')},
+  writeoff:d=>{const c=chargeById(d.id);c.amount=0;c.void=true;closeSheet();commit();toast('Mesec otpisan')},
+  delclient:d=>confirmSheet('Obrisati klijenta?','Brišu se i sva njegova zaduženja i uplate. Ovo ne može da se vrati.','Obriši','delclient2',d.id),
+  delclient2:d=>{S.clients=S.clients.filter(c=>c.id!==d.id);S.charges=S.charges.filter(c=>c.clientId!==d.id);U.client=null;closeSheet();commit();toast('Klijent obrisan')},
+  delexp:d=>confirmSheet('Obrisati rashod?','Briše se i istorija plaćanja. Ako si samo prestao da ga plaćaš, u izmeni izaberi poslednji mesec.','Obriši','delexp2',d.id),
+  delexp2:d=>{S.expenses=S.expenses.filter(e=>e.id!==d.id);closeSheet();commit();toast('Rashod obrisan')},
+  delrem:d=>{S.reminders=S.reminders.filter(r=>r.id!==d.id);closeSheet();commit();toast('Obaveza obrisana')},
+  reset:()=>confirmSheet('Vratiti primer podatke?','Svi tvoji podaci na ovom telefonu biće zamenjeni primer podacima.','Vrati','reset2'),
+  reset2:()=>{const k={theme:S.theme,cur:S.cur,pin:S.pin,backupAt:S.backupAt};S=Object.assign(seed(),k);U={...U,client:null,sm:CUR,em:CUR};closeSheet();commit();toast('Primer podaci vraćeni')},
+  wipe:()=>confirmSheet('Početi od nule?','Brišu se svi klijenti, uplate, rashodi i obaveze. PIN i podešavanja ostaju. Ovo ne može da se vrati.','Obriši sve','wipe2'),
+  wipe2:()=>{const k={theme:S.theme,cur:S.cur,pin:S.pin,backupAt:null};S=Object.assign(blank(),k);U={...U,tab:'home',client:null,sm:CUR,em:CUR};closeSheet();save();go();toast('Tefter je prazan')},
+  export:()=>exportData(),
+  import2:()=>{if(PENDING)applyImport(PENDING);PENDING=null},
+  pin:d=>lockOpen(d.v)
+};
+const coopDone=m=>{ensureCharges(S);closeSheet();commit();toast(m)};
+const F={
+  pay:(fd,f)=>{const c=chargeById(fd.get('charge')),a=r2(fd.get('amount')),dt=fd.get('date');
+    if(!c)return fail(f,'Izaberi za šta je uplata.');if(!(a>0))return fail(f,'Unesi iznos veći od nule.');if(!dt)return fail(f,'Izaberi datum uplate.');
+    c.payments.push({amount:a,date:dt});closeSheet();commit();const o=openOf(c);toast(o>0?`Uplata sačuvana · ostaje ${fmt(o)}`:'Uplata sačuvana')},
+  job:(fd,f)=>{let cid=fd.get('client');const desc=(fd.get('desc')||'').trim(),a=r2(fd.get('amount')),due=fd.get('due'),nn=(fd.get('newname')||'').trim();
+    if(cid==='__new'&&!nn)return fail(f,'Upiši ime novog klijenta.');if(!desc)return fail(f,'Upiši opis posla.');if(!(a>0))return fail(f,'Unesi iznos veći od nule.');if(!due)return fail(f,'Izaberi rok plaćanja.');
+    if(cid==='__new'){cid=uid();S.clients.push({id:cid,name:nn,type:'povremeni',phone:'',email:'',note:''})}
+    S.charges.push({id:uid(),clientId:cid,kind:'posao',period:CUR,desc,amount:a,dueDate:due,payments:fd.get('paid')?[{amount:a,date:TODAY}]:[]});
+    closeSheet();commit();toast('Posao dodat')},
+  client:(fd,f)=>{const id=f.dataset.id,name=(fd.get('name')||'').trim(),type=fd.get('type');
+    if(!name)return fail(f,'Upiši naziv klijenta.');
+    const o={name,type,phone:(fd.get('phone')||'').trim(),email:(fd.get('email')||'').trim(),note:(fd.get('note')||'').trim()};
+    if(type==='stalni'){const a=r2(fd.get('amount')),dd=+fd.get('dueDay'),idd=+fd.get('invoiceDay');
+      if(!(a>0))return fail(f,'Unesi mesečni iznos.');if(!(dd>=1&&dd<=31))return fail(f,'Dan plaćanja mora biti od 1 do 31.');if(!(idd>=1&&idd<=31))return fail(f,'Dan za fakturu mora biti od 1 do 31.');
+      Object.assign(o,{amount:a,dueDay:Math.round(dd),invoiceDay:Math.round(idd),start:fd.get('start')})}
+    if(id){const c=clientById(id),changed=type==='stalni'&&c.type==='stalni'&&o.amount!==c.amount;Object.assign(c,o);
+      if(type==='stalni'){c.pauses=c.pauses||[];if(c.end===undefined)c.end=null;
+        S.charges.forEach(x=>{if(x.clientId===id&&x.kind==='stalni'&&!x.payments.length&&!x.void)x.dueDate=dayIn(addM(x.period,1),c.dueDay)})}
+      ensureCharges(S);closeSheet();commit();toast(changed?'Sačuvano · novi iznos od sledećeg obračuna':'Klijent sačuvan')}
+    else{const debt=r2(fd.get('debt'));if(debt<0)return fail(f,'Dug ne može biti negativan.');
+      const nid=uid();S.clients.push(Object.assign({id:nid},o,type==='stalni'?{pauses:[],end:null}:{}));
+      if(debt>0)S.charges.push({id:uid(),clientId:nid,kind:'dug',period:CUR,desc:'Dug pri unosu',amount:debt,dueDate:fd.get('debtDue')||TODAY,payments:[]});
+      ensureCharges(S);closeSheet();U.tab='klijenti';U.client=nid;save();go();toast('Klijent dodat')}},
+  pause:(fd,f)=>{const c=clientById(f.dataset.id),m=fd.get('m');if(m<c.start)return fail(f,'Pauza ne može da počne pre prvog meseca rada.');
+    c.pauses=c.pauses.filter(p=>p.to&&p.to<m);c.pauses.push({from:m,to:null});coopDone('Saradnja pauzirana')},
+  resume:(fd,f)=>{const c=clientById(f.dataset.id),m=fd.get('m'),p=openPause(c)||curPause(c);if(!p)return closeSheet();
+    if(m<=p.from)c.pauses=c.pauses.filter(x=>x!==p);else p.to=addM(m,-1);coopDone('Saradnja nastavljena')},
+  endc:(fd,f)=>{const c=clientById(f.dataset.id),m=fd.get('m');if(m<c.start)return fail(f,'Poslednji mesec ne može biti pre prvog meseca rada.');
+    c.end=m;c.pauses=c.pauses.filter(p=>p.from<=m);c.pauses.forEach(p=>{if(!p.to||p.to>m)p.to=m});coopDone('Saradnja završena')},
+  reopen:(fd,f)=>{const c=clientById(f.dataset.id),m=fd.get('m'),e=c.end;
+    if(e&&m>addM(e,1))c.pauses.push({from:addM(e,1),to:addM(m,-1)});c.end=null;
+    const op=openPause(c);if(op){if(m<=op.from)c.pauses=c.pauses.filter(x=>x!==op);else op.to=addM(m,-1)}
+    coopDone('Saradnja vraćena')},
+  exp:(fd,f)=>{const id=f.dataset.id,name=(fd.get('name')||'').trim(),a=r2(fd.get('amount')),rec=fd.get('rec')==='mes',day=+fd.get('day'),date=fd.get('date'),start=fd.get('start')||CUR,end=fd.get('end')||null;
+    if(!name)return fail(f,'Upiši naziv rashoda.');if(!(a>0))return fail(f,'Unesi iznos veći od nule.');
+    if(rec&&!(day>=1&&day<=31))return fail(f,'Dan mora biti od 1 do 31.');if(!rec&&!date)return fail(f,'Izaberi datum.');
+    if(rec&&end&&end<start)return fail(f,'Poslednji mesec ne može biti pre prvog.');
+    if(id){const e=S.expenses.find(x=>x.id===id);
+      if(!rec){const k=date.slice(0,7),v=Object.values(e.paid);if(!e.recurring&&v.length===1&&!e.paid[k])e.paid={[k]:v[0]};if(e.recurring)e.paid=e.paid[k]?{[k]:e.paid[k]}:{}}
+      Object.assign(e,{name,amount:a,recurring:rec,day:rec?Math.round(day):e.day,date:rec?null:date,start:rec?start:date.slice(0,7),end:rec?end:null})}
+    else{const e={id:uid(),name,amount:a,recurring:rec,day:rec?Math.round(day):null,date:rec?null:date,start:rec?start:date.slice(0,7),end:null,paid:{}};
+      if(rec&&fd.get('pastpaid'))for(let m=start;m<CUR;m=addM(m,1))e.paid[m]=dayIn(m,e.day);
+      S.expenses.push(e)}
+    closeSheet();commit();toast('Rashod sačuvan')},
+  rem:(fd,f)=>{const id=f.dataset.id,title=(fd.get('title')||'').trim(),date=fd.get('date'),note=(fd.get('note')||'').trim();
+    if(!title)return fail(f,'Upiši šta treba uraditi.');if(!date)return fail(f,'Izaberi dan.');
+    if(id){const r=S.reminders.find(x=>x.id===id),dn=!!fd.get('done');Object.assign(r,{title,date,note});if(dn!==r.done){r.done=dn;r.doneDate=dn?TODAY:null}}
+    else S.reminders.push({id:uid(),title,date,note,done:false,doneDate:null});
+    closeSheet();commit();toast('Obaveza sačuvana')},
+  quick:(fd,f)=>{const title=(fd.get('title')||'').trim();if(!title)return;
+    S.reminders.push({id:uid(),title,date:fd.get('date')||TODAY,note:'',done:false,doneDate:null});commit();const i=$('#qadd');if(i)i.focus();toast('Obaveza dodata')},
+  chargeamt:(fd,f)=>{const x=chargeById(f.dataset.id),a=r2(fd.get('amount')),due=fd.get('due');
+    if(!(a>0))return fail(f,'Unesi iznos veći od nule.');if(!due)return fail(f,'Izaberi rok.');
+    if(x.kind!=='stalni'){const d=(fd.get('desc')||'').trim();if(!d)return fail(f,'Upiši opis.');x.desc=d}
+    x.amount=a;x.dueDate=due;x.void=false;closeSheet();commit();toast('Izmena sačuvana')}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.closest('#lock'))return;const fn=A[t.dataset.act];if(fn){e.preventDefault();fn(t.dataset,t)}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=F[f.dataset.form];if(h)h(new FormData(f),f)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){U.q=e.target.value;$('#clist').innerHTML=clientRows()}const er=e.target.form&&e.target.form.querySelector('[data-err]');if(er)er.textContent=''});
+document.addEventListener('change',e=>{const t=e.target,g=t.dataset.toggle;
+  if(t.matches('[data-import]')){const file=t.files&&t.files[0];t.value='';if(file)readImport(file);return}
+  if(t.id==='paych'){const o=t.selectedOptions[0];t.form.amount.value=o.dataset.open}
+  if(g==='newc')$('#newc').classList.toggle('hide',t.value!=='__new');
+  if(g==='stalnif')$('#stalnif').classList.toggle('hide',t.value!=='stalni');
+  if(g==='expr'){$('#expmes').classList.toggle('hide',t.value!=='mes');$('#expdate').classList.toggle('hide',t.value==='mes')}
+  if(g==='expstart'){const p=$('#exppaid');if(p)p.classList.toggle('hide',t.value>=CUR)}});
+document.addEventListener('keydown',e=>{
+  if(L){if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del');return}
+  if(e.key==='Escape')closeSheet()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!S.theme)render()});
+/* novi dan dok je aplikacija otvorena, i zaključavanje posle minut van aplikacije */
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hidAt=Date.now();return}
+  if(iso(new Date())!==TODAY){setToday();ensureCharges(S);save();render()}
+  if(S.pin&&!L&&hidAt&&Date.now()-hidAt>60000)lockOpen('unlock');
+});
+applyTheme();render();
+if(S.pin)lockOpen('unlock');
+setTimeout(()=>{const sp=$('#splash');sp.classList.add('out');setTimeout(()=>sp.remove(),450)},700);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

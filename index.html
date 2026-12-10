@@ -790,7 +790,7 @@ function renderNav(){
   const nav=$('#nav');
   if(U.tab==='welcome'){nav.classList.add('hide');return}
   nav.classList.remove('hide');
-  const due=agenda().filter(x=>!x.done&&x.date<=TODAY).length;
+  const due=agenda().filter(x=>(x.type==='obaveza'||x.type==='faktura')&&!x.done&&x.date<=TODAY).length;
   const T=[['home','home','Početna'],['klijenti','users','Klijenti'],null,['rokovnik','calendar','Obaveze'],['fin','wallet','Finansije']];
   nav.innerHTML=T.map(t=>t?`<button class="${U.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}" ${U.tab===t[0]?'aria-current="page"':''}>${ic(t[1])}<span>${t[2]}</span>${t[0]==='rokovnik'&&due?`<span class="badge">${due}</span>`:''}</button>`:`<button class="fab" data-act="sheet" data-v="menu" aria-label="Dodaj">${ic('plus')}</button>`).join('');
 }

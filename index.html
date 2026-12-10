@@ -175,6 +175,8 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:
 .cur2{grid-template-columns:1fr 1fr}.radio.cur{margin:0}.radio.cur span{height:48px}
 input.rate{width:88px;height:40px;text-align:right;border:1px solid var(--line2);border-radius:10px;background:var(--surface);padding:0 8px;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink)}
 .lnk{color:var(--ink);text-decoration:underline;text-underline-offset:2px;font-size:inherit}
+.danger.quiet{color:var(--muted)}
+.hint2{font-size:13px;line-height:18px;color:var(--muted);margin:-4px 0 12px}
 .f .hint{display:block;font-size:12px;line-height:16px;color:var(--muted);margin-top:4px}
 .pw{font-size:7px;line-height:8px;font-weight:500;letter-spacing:.1em;color:var(--muted);padding-left:1px;text-align:left;white-space:nowrap}
 .splash{position:absolute;inset:0;z-index:60;background:var(--app);display:grid;place-items:center;color:var(--ink);transition:opacity .4s var(--ease)}
@@ -292,7 +294,10 @@ const rate=()=>+(S&&S.rate)||117.2;
 /* iznos iz valute c u glavnu valutu */
 const conv=(a,c)=>{c=c||S.cur;if(c===S.cur)return a;return r2(c==='RSD'?a/rate():a*rate())};
 const eCur=e=>e.cur||S.cur;
-const eAmt=x=>fmtC(x.e.amount,eCur(x.e));
+const eVar=e=>e.amount==null||e.amount==='';
+/* iznos rashoda za mesec m, u njegovoj valuti; null = još nije upisan */
+const eRaw=(e,m)=>e.amounts&&e.amounts[m]!=null?e.amounts[m]:(eVar(e)?null:e.amount);
+const eAmt=x=>{const v=eRaw(x.e,x.key);return v==null?'upiši iznos':fmtC(v,eCur(x.e))};
 const dS=s=>`${+s.slice(8)}.${+s.slice(5,7)}.`;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -431,8 +436,8 @@ const clientLate=id=>sum(S.charges.filter(c=>c.clientId===id&&statusOf(c)==='kas
 
 /* rashodi: stalni se ponavljaju svaki mesec, povremeni samo jednom; neplaćeni se prenose dalje */
 function expOcc(e,m){
-  if(e.recurring){if(e.start>m||(e.end&&m>e.end))return null;return {e,amount:conv(e.amount,e.cur),date:dayIn(m,e.day),paidDate:e.paid[m]||null,key:m}}
-  return e.date&&e.date.startsWith(m)?{e,amount:conv(e.amount,e.cur),date:e.date,paidDate:e.paid[m]||null,key:m}:null;
+  if(e.recurring){if(e.start>m||(e.end&&m>e.end))return null;return {e,amount:conv(eRaw(e,m)||0,e.cur),unknown:eRaw(e,m)==null,date:dayIn(m,e.day),paidDate:e.paid[m]||null,key:m}}
+  return e.date&&e.date.startsWith(m)?{e,amount:conv(eRaw(e,m)||0,e.cur),date:e.date,paidDate:e.paid[m]||null,key:m}:null;
 }
 const expensesFor=m=>S.expenses.map(e=>expOcc(e,m)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
 function expCarry(m,keepOn){
@@ -612,13 +617,13 @@ function expRow(x,carried){
   const late=!x.paidDate&&x.date<TODAY;
   const when=x.paidDate?'plaćeno '+dS(x.paidDate):'rok '+dS(x.date);
   return `<div class="it ${x.paidDate?'done':''}"><button class="chk ${x.paidDate?'on':''}" data-act="expt" data-id="${x.e.id}" data-m="${x.key}" aria-label="${x.paidDate?'Vrati na neplaćeno':'Označi kao plaćeno'}">${ic('check')}</button>
-  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="t">${esc(x.e.name)}</div><div class="s">${carried?cap(mL(x.key)):x.e.recurring?'Svaki mesec':'Samo ovaj mesec'} · ${when}</div></button>
+  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}" data-m="${x.key}"><div class="t">${esc(x.e.name)}</div><div class="s">${carried?cap(mL(x.key)):x.e.recurring?'Svaki mesec':'Samo ovaj mesec'} · ${when}</div></button>
   <div class="amt">${eAmt(x)}${late?'<div><span class="pill p-red">kasni</span></div>':''}</div></div>`;
 }
 function upRowExp(x){
   const late=!x.paidDate&&x.date<TODAY?diffD(x.date,TODAY):0,done=!!x.paidDate,due=!done&&x.date<=TODAY;
   return `<div class="it ${done?'done':''} ${due?'due':''}"><button class="chk ${done?'on':''}" data-act="expt" data-id="${x.e.id}" data-m="${x.key}" aria-label="${done?'Vrati na neplaćeno':'Označi kao plaćeno'}">${ic('check')}</button>
-  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="t">${esc(x.e.name)}</div><div class="s">${x.key<CUR?'preneto · za '+mName(x.key):x.e.recurring?'Stalni':'Povremeni'}</div></button>
+  <button class="tx" data-act="sheet" data-v="exp" data-id="${x.e.id}" data-m="${x.key}"><div class="t">${esc(x.e.name)}</div><div class="s">${x.key<CUR?'preneto · za '+mName(x.key):x.e.recurring?'Stalni':'Povremeni'}</div></button>
   <div class="amt">${eAmt(x)}<div class="s">${done?'plaćeno '+dS(x.paidDate):x.date===TODAY?'danas':dS(x.date)}</div>${late?`<span class="pill p-red">${late} d</span>`:''}</div></div>`;
 }
 function upRowIn(c){
@@ -672,7 +677,7 @@ function viewAgenda(){
 }
 /* finansije: prihodi i rashodi, realizovani i nadolazeći */
 function paidExpIn(m){
-  return S.expenses.flatMap(e=>Object.entries(e.paid).filter(([k,dt])=>dt&&dt.startsWith(m)).map(([k,dt])=>{const o=expOcc(e,k);return {e,key:k,amount:conv(e.amount,e.cur),date:o?o.date:dt,paidDate:dt}}))
+  return S.expenses.flatMap(e=>Object.entries(e.paid).filter(([k,dt])=>dt&&dt.startsWith(m)).map(([k,dt])=>{const o=expOcc(e,k);return {e,key:k,amount:conv(eRaw(e,k)||0,e.cur),date:o?o.date:dt,paidDate:dt}}))
     .sort((a,b)=>a.paidDate.localeCompare(b.paidDate));
 }
 function viewFin(){
@@ -707,7 +712,7 @@ function viewFin(){
   return `${head}<div class="sum"><div><small>Za plaćanje, 60 dana</small><b>${tot(all)}</b></div><div style="text-align:right"><small>Kasni ili danas</small><b class="sm2 ${late.length||today.length?'neg':''}">${tot([...late,...today])}</b></div></div>
   ${grp('Kasni',late,upRowExp,tot(late),'red')}${grp('Danas',today,upRowExp,tot(today),'red')}${grp('U narednih 30 dana',soon,upRowExp,tot(soon))}${grp('Kasnije',later,upRowExp,tot(later))}
   ${all.length?'':'<div class="empty">Nema rashoda za plaćanje</div>'}
-  ${defs.length?`<div class="grp"><span>Stalni rashodi</span><span>${fmt(sum(defs,e=>conv(e.amount,e.cur)))} mesečno</span></div><div class="card">${defs.map(e=>`<button class="it" data-act="sheet" data-v="exp" data-id="${e.id}"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">${esc(e.name)}</div><div class="s">svakog ${e.day}. u mesecu${e.end?' · do '+mL(e.end):''}</div></div><div class="amt">${fmtC(e.amount,eCur(e))}</div></button>`).join('')}</div>`:''}`;
+  ${defs.length?`<div class="grp"><span>Stalni rashodi</span><span>${fmt(sum(defs,e=>conv(eVar(e)?0:e.amount,e.cur)))} mesečno${defs.some(eVar)?' + promenljivi':''}</span></div><div class="card">${defs.map(e=>`<button class="it" data-act="sheet" data-v="exp" data-id="${e.id}"><div class="av grey">${ic('receipt')}</div><div class="tx"><div class="t">${esc(e.name)}</div><div class="s">svakog ${e.day}. u mesecu${e.end?' · do '+mL(e.end):''}</div></div><div class="amt">${eVar(e)?'<span class="s">promenljiv</span>':fmtC(e.amount,eCur(e))}</div></button>`).join('')}</div>`:''}`;
 }
 function firstMonth(){
   const c=[CUR];
@@ -845,16 +850,23 @@ const SH={
   endc:d=>coopForm('endc',d.id,'Završi saradnju','Dugovanja do tog meseca ostaju. Posle njega se ništa ne upisuje.','Poslednji mesec rada',addM(CUR,-1),'Završi'),
   reopen:d=>coopForm('reopen',d.id,'Vrati saradnju','Meseci između kraja i povratka se ne naplaćuju.','Ponovo radiš od',CUR,'Vrati'),
   exp:d=>{
+    if(d.id&&d.m){const e=S.expenses.find(x=>x.id===d.id);if(e&&eVar(e)){const v=eRaw(e,d.m),pd=!!e.paid[d.m]||!!d.pay;
+      return `<form data-form="expm" data-id="${e.id}" data-m="${d.m}" novalidate><h2>${esc(e.name)}</h2><p class="lead">Iznos za ${mL(d.m)} · rok ${dS(dayIn(d.m,e.day))}</p>
+      <label class="f"><span>Iznos (${CURS[eCur(e)]})</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${v??''}" autofocus></label>
+      <label class="cbx"><input type="checkbox" name="paid" ${pd?'checked':''}> Plaćeno</label>
+      <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
+      <button type="button" class="danger quiet" data-act="sheet" data-v="exp" data-id="${e.id}">${ic('edit')} Izmeni rashod</button></form>`}}
     const e=d.id?S.expenses.find(x=>x.id===d.id):{name:'',amount:'',recurring:true,day:'',date:'',start:CUR,end:null,cur:S.expCur||'RSD'};const ec=eCur(e);
     return `<form data-form="exp" data-id="${d.id||''}" novalidate><h2>${d.id?'Izmeni rashod':'Novi rashod'}</h2><p class="lead">Neplaćen rashod se prenosi u sledeći mesec dok ga ne platiš.</p>
     <label class="f"><span>Naziv</span><input name="name" value="${esc(e.name)}"></label>
-    <div class="two cur2"><label class="f"><span>Iznos</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${e.amount}"></label>
+    <div class="two cur2"><label class="f"><span>Iznos</span><input name="amount" type="number" inputmode="decimal" min="0" step="any" value="${e.amount??''}"></label>
     <div class="f"><span>Valuta</span><div class="radio cur"><label><input type="radio" name="cur" value="RSD" ${ec==='RSD'?'checked':''}><span>din</span></label><label><input type="radio" name="cur" value="EUR" ${ec==='EUR'?'checked':''}><span>€</span></label></div></div></div>
     <div class="radio"><label><input type="radio" name="rec" value="mes" data-toggle="expr" ${e.recurring?'checked':''}><span>Stalni<small>svaki mesec</small></span></label><label><input type="radio" name="rec" value="jed" data-toggle="expr" ${e.recurring?'':'checked'}><span>Povremeni<small>samo ovaj mesec</small></span></label></div>
     <div id="expmes" class="${e.recurring?'':'hide'}">
       <div class="two"><label class="f"><span>Rok (dan u mesecu)</span><input name="day" type="number" inputmode="numeric" min="1" max="31" value="${e.day||''}"></label><label class="f"><span>Od meseca</span><select name="start" data-toggle="expstart">${monthRange(addM(CUR,-12),addM(CUR,2),e.start||CUR)}</select></label></div>
       ${d.id?`<label class="f"><span>Poslednji mesec</span><select name="end"><option value="">Još traje</option>${monthRange(e.start||CUR,addM(CUR,12),e.end)}</select></label>`
-        :`<label class="cbx hide" id="exppaid"><input type="checkbox" name="pastpaid" checked> Raniji meseci su već plaćeni</label>`}
+        :`<p class="hint2">Ako se iznos menja svakog meseca (struja, telefon), ostavi iznos prazan i upisuj ga kad stigne račun.</p>
+        <label class="cbx hide" id="exppaid"><input type="checkbox" name="pastpaid" checked> Raniji meseci su već plaćeni</label>`}
     </div>
     <label class="f ${e.recurring?'hide':''}" id="expdate"><span>Datum</span><input name="date" type="date" value="${e.date||''}"></label>
     <div class="err" data-err></div><button class="btn full">${ic('check')} Sačuvaj</button>
@@ -890,7 +902,7 @@ const SH={
     }
     const ex=expensesFor(m);
     const row=x=>{const pl=x.paidDate?'<span class="pill p-green">plaćeno</span>':x.date<TODAY?'<span class="pill p-red">kasni</span>':'<span class="pill p-grey">za plaćanje</span>';
-      return `<button class="it" data-act="sheet" data-v="exp" data-id="${x.e.id}"><div class="tx"><div class="t">${esc(x.e.name)}</div><div class="s">${x.e.recurring?'Stalni':'Povremeni'} · ${x.paidDate?'plaćeno '+dS(x.paidDate):'rok '+dS(x.date)}</div></div><div class="amt">${eAmt(x)}<div>${pl}</div></div></button>`};
+      return `<button class="it" data-act="sheet" data-v="exp" data-id="${x.e.id}" data-m="${x.key}"><div class="tx"><div class="t">${esc(x.e.name)}</div><div class="s">${x.e.recurring?'Stalni':'Povremeni'} · ${x.paidDate?'plaćeno '+dS(x.paidDate):'rok '+dS(x.date)}</div></div><div class="amt">${eAmt(x)}<div>${pl}</div></div></button>`};
     return `<h2>Rashodi u ${mLoc(m)}</h2><p class="lead">Ukupno ${fmt(sum(ex,x=>x.amount))} · plaćeno ${fmt(sum(ex.filter(x=>x.paidDate),x=>x.amount))}</p>
     <div class="card">${ex.map(row).join('')||'<div class="empty">Nema rashoda</div>'}</div>`;
   },
@@ -910,7 +922,7 @@ const SH={
 function toggleAg(k){
   const x=AG.get(k);if(!x)return;
   if(x.type==='faktura'){if(S.done[k])delete S.done[k];else S.done[k]=TODAY;toast(S.done[k]?'Faktura označena kao poslata':'Vraćeno')}
-  else if(x.type==='rashod'){const e=S.expenses.find(z=>z.id===x.expId);if(e.paid[x.m]){delete e.paid[x.m];toast('Vraćeno na neplaćeno')}else{e.paid[x.m]=TODAY;toast('Rashod plaćen')}}
+  else if(x.type==='rashod'){const e=S.expenses.find(z=>z.id===x.expId);if(!e.paid[x.m]&&eRaw(e,x.m)==null){openSheet(SH.exp({id:e.id,m:x.m,pay:1}));return}if(e.paid[x.m]){delete e.paid[x.m];toast('Vraćeno na neplaćeno')}else{e.paid[x.m]=TODAY;toast('Rashod plaćen')}}
   else if(x.type==='naplata'){return x.done?openSheet(SH.charge({id:x.chargeId})):openSheet(SH.pay({charge:x.chargeId}))}
   else{const r=S.reminders.find(z=>z.id===x.remId);r.done=!r.done;r.doneDate=r.done?TODAY:null;toast(r.done?'Urađeno':'Vraćeno')}
   commit();
@@ -918,7 +930,7 @@ function toggleAg(k){
 function openAg(k){
   const x=AG.get(k);if(!x)return;
   if(x.type==='faktura'){U.client=x.clientId;go()}
-  else if(x.type==='rashod')openSheet(SH.exp({id:x.expId}));
+  else if(x.type==='rashod')openSheet(SH.exp({id:x.expId,m:x.m}));
   else if(x.type==='naplata')openSheet(SH.charge({id:x.chargeId}));
   else openSheet(SH.rem({id:x.remId}));
 }
@@ -1029,7 +1041,7 @@ const A={
   cday:d=>{U.cd=d.v;render()},
   ag:d=>toggleAg(d.k),
   agopen:d=>openAg(d.k),
-  expt:d=>{const e=S.expenses.find(x=>x.id===d.id);if(!e)return;if(e.paid[d.m]){delete e.paid[d.m];toast('Vraćeno na neplaćeno')}else{e.paid[d.m]=TODAY;toast('Rashod plaćen')}commit()},
+  expt:d=>{const e=S.expenses.find(x=>x.id===d.id);if(!e)return;if(!e.paid[d.m]&&eRaw(e,d.m)==null)return openSheet(SH.exp({id:e.id,m:d.m,pay:1}));if(e.paid[d.m]){delete e.paid[d.m];toast('Vraćeno na neplaćeno')}else{e.paid[d.m]=TODAY;toast('Rashod plaćen')}commit()},
   sm:d=>{const n=addM(U.sm,+d.v);if(n<=addM(CUR,2))U.sm=n;render()},
   smset:d=>{U.sm=d.v;render()},
   em:d=>{const n=addM(U.em,+d.v);if(n<=addM(CUR,2)&&n>=addM(CUR,-24))U.em=n;render()},
@@ -1085,13 +1097,13 @@ const F={
     const op=openPause(c);if(op){if(m<=op.from)c.pauses=c.pauses.filter(x=>x!==op);else op.to=addM(m,-1)}
     coopDone('Saradnja vraćena')},
   exp:(fd,f)=>{const id=f.dataset.id,name=(fd.get('name')||'').trim(),a=r2(fd.get('amount')),cur=fd.get('cur')||S.cur,rec=fd.get('rec')==='mes',day=+fd.get('day'),date=fd.get('date'),start=fd.get('start')||CUR,end=fd.get('end')||null;
-    if(!name)return fail(f,'Upiši naziv rashoda.');if(!(a>0))return fail(f,'Unesi iznos veći od nule.');
+    if(!name)return fail(f,'Upiši naziv rashoda.');const amt=rec&&fd.get('amount')===''?null:a;if(amt!==null&&!(a>0))return fail(f,rec?'Unesi iznos ili ostavi prazno ako se menja.':'Unesi iznos veći od nule.');
     if(rec&&!(day>=1&&day<=31))return fail(f,'Dan mora biti od 1 do 31.');if(!rec&&!date)return fail(f,'Izaberi datum.');
     if(rec&&end&&end<start)return fail(f,'Poslednji mesec ne može biti pre prvog.');
     if(id){const e=S.expenses.find(x=>x.id===id);
       if(!rec){const k=date.slice(0,7),v=Object.values(e.paid);if(!e.recurring&&v.length===1&&!e.paid[k])e.paid={[k]:v[0]};if(e.recurring)e.paid=e.paid[k]?{[k]:e.paid[k]}:{}}
-      Object.assign(e,{name,amount:a,cur,recurring:rec,day:rec?Math.round(day):e.day,date:rec?null:date,start:rec?start:date.slice(0,7),end:rec?end:null})}
-    else{const e={id:uid(),name,amount:a,cur,recurring:rec,day:rec?Math.round(day):null,date:rec?null:date,start:rec?start:date.slice(0,7),end:null,paid:{}};
+      Object.assign(e,{name,amount:amt,cur,recurring:rec,day:rec?Math.round(day):e.day,date:rec?null:date,start:rec?start:date.slice(0,7),end:rec?end:null})}
+    else{const e={id:uid(),name,amount:amt,amounts:{},cur,recurring:rec,day:rec?Math.round(day):null,date:rec?null:date,start:rec?start:date.slice(0,7),end:null,paid:{}};
       if(rec&&fd.get('pastpaid'))for(let m=start;m<CUR;m=addM(m,1))e.paid[m]=dayIn(m,e.day);
       S.expenses.push(e)}
     S.expCur=cur;closeSheet();commit();toast('Rashod sačuvan')},
@@ -1100,6 +1112,9 @@ const F={
     if(id){const r=S.reminders.find(x=>x.id===id),dn=!!fd.get('done');Object.assign(r,{title,date,note});if(dn!==r.done){r.done=dn;r.doneDate=dn?TODAY:null}}
     else S.reminders.push({id:uid(),title,date,note,done:false,doneDate:null});
     closeSheet();commit();toast('Obaveza sačuvana')},
+  expm:(fd,f)=>{const e=S.expenses.find(x=>x.id===f.dataset.id),m=f.dataset.m,a=r2(fd.get('amount')),pd=!!fd.get('paid');
+    if(!(a>0))return fail(f,'Upiši iznos za ovaj mesec.');e.amounts=e.amounts||{};e.amounts[m]=a;
+    if(pd&&!e.paid[m])e.paid[m]=TODAY;if(!pd)delete e.paid[m];closeSheet();commit();toast(pd?'Rashod plaćen':'Iznos sačuvan')},
   rate:(fd,f)=>{const v=r2(fd.get('rate'));if(!(v>0))return toast('Unesi kurs veći od nule');S.rate=v;S.rateAt=null;S.rateManual=true;commit();toast('Kurs sačuvan')},
   quick:(fd,f)=>{const title=(fd.get('title')||'').trim();if(!title)return;
     S.reminders.push({id:uid(),title,date:fd.get('date')||TODAY,note:'',done:false,doneDate:null});commit();const i=$('#qadd');if(i)i.focus();toast('Obaveza dodata')},

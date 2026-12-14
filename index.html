@@ -143,6 +143,7 @@ h1{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:
 .nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);font-weight:500;position:relative;min-height:44px;transition:color .15s var(--ease)}
 .nav button.on{color:var(--ink)}
 .nav button.on .i{color:var(--red)}
+.nb{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font-size:11px;font-weight:600;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--app)}
 .nav .badge{position:absolute;top:-4px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:11px;font-weight:600;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--surface)}
 .nav .fab{width:56px;height:56px;border-radius:16px;background:var(--btn);color:#fff;display:grid;place-items:center;margin-top:-24px;box-shadow:0 4px 12px rgba(0,0,0,.16);justify-self:center;transition:transform .15s var(--ease)}
 .nav .fab:active{transform:scale(.96)}
@@ -510,7 +511,25 @@ function agenda(){
   AG=new Map(items.map(x=>[x.key,x]));
   return items;
 }
-const dailyItems=items=>items.filter(x=>(!x.done&&x.date<=TODAY)||x.doneOn===TODAY).sort(byAg);
+/* obaveštenja: neplaćeni rashodi svaki dan dok se ne plate, obaveze i fakture samo na svoj dan */
+function notifItems(){
+  return agenda().filter(x=>{
+    if(x.done&&x.doneOn!==TODAY)return false;
+    if(x.type==='rashod')return x.date<=TODAY;
+    if(x.type==='faktura')return x.date===TODAY;
+    if(x.type==='obaveza')return (S.reminders.find(r=>r.id===x.remId)||{}).date===TODAY;
+    return false;
+  }).sort(byAg);
+}
+const notifNew=()=>{const seen=S.notif&&S.notif.day===TODAY?S.notif.keys:[];return notifItems().filter(x=>!x.done&&!seen.includes(x.key)).length};
+function notifHtml(){
+  const all=notifItems(),pay=all.filter(x=>x.type==='rashod'),task=all.filter(x=>x.type!=='rashod'),left=all.filter(x=>!x.done).length,d=parseD(TODAY);
+  const amt=sum(pay.filter(x=>!x.done),x=>(expOcc(S.expenses.find(e=>e.id===x.expId),x.m)||{}).amount||0);
+  return `<div data-notif><h2>Obaveštenja</h2><p class="lead">${cap(DOW[d.getDay()])}, ${d.getDate()}. ${mName(CUR)}${all.length?' · '+(left?`još ${left} za danas`:'sve je završeno'):''}</p>
+  ${pay.length?`<div class="grp"><span>Za plaćanje</span><span>${fmt(amt)}</span></div><div class="card">${pay.map(agRow).join('')}</div>`:''}
+  ${task.length?`<div class="grp"><span>Obaveze za danas</span><span>${task.filter(x=>x.done).length} od ${task.length}</span></div><div class="card">${task.map(agRow).join('')}</div>`:''}
+  ${all.length?'':'<div class="empty">Danas nemaš obaveza ni rashoda za plaćanje</div>'}</div>`;
+}
 const TYPE={faktura:['Faktura','var(--amber)'],rashod:['Rashod','var(--red)'],naplata:['Naplata','var(--green)'],obaveza:['Obaveza','var(--sub)']};
 const DONE_L={faktura:'Poslato',rashod:'Plaćeno',naplata:'Plaćeno',obaveza:'Urađeno'};
 function agRow(x){
@@ -534,13 +553,13 @@ function viewHome(){
   const prev=addM(CUR,-1),ms=monthStats(CUR),pct=ms.expected?Math.round(ms.collected/ms.expected*100):0;
   const open=openCharges(),late=open.filter(isLate),wait=open.filter(c=>!c.noDue&&!isLate(c)&&c.dueDate.slice(0,7)<=CUR);
   const lateClients=new Set(late.map(c=>c.clientId)).size;
-  const items=agenda(),daily=dailyItems(items),todo=daily.filter(x=>!x.done),soon=items.filter(x=>!x.done&&x.date>TODAY).slice(0,3);
+  const nn=notifNew();
   const pays=S.charges.flatMap(c=>c.payments.map(p=>({c,p}))).filter(o=>clientById(o.c.clientId)).sort((a,b)=>b.p.date.localeCompare(a.p.date)).slice(0,5);
   const hasData=S.clients.length||S.expenses.length;
   const bkDays=S.backupAt?diffD(S.backupAt,TODAY):null;
   const banner=!S.sample&&hasData&&(bkDays===null||bkDays>=14)?`<div class="banner"><div class="tx"><div class="t">Napravi rezervnu kopiju</div><div class="s">${bkDays===null?'Podaci još nisu sačuvani van telefona':`Poslednja pre ${bkDays} ${plural(bkDays,'dan','dana','dana')}`}</div></div><button class="btn sm sec" data-act="export">Sačuvaj</button></div>`:'';
   return `<header class="top"><div class="logo" role="img" aria-label="MojTefter, powered by AT Design">${MARK}<div class="lg-txt">${WORD}<span class="pw">POWERED BY AT DESIGN</span></div></div>
-  <div class="rg"><button class="icon-btn hot" data-act="tab" data-v="stat" aria-label="Statistika">${ic('chart')}</button><button class="icon-btn" data-act="tab" data-v="settings" aria-label="Podešavanja">${ic('sliders')}</button>
+  <div class="rg"><button class="icon-btn hot" data-act="tab" data-v="stat" aria-label="Statistika">${ic('chart')}</button><button class="icon-btn" data-act="tab" data-v="settings" aria-label="Podešavanja">${ic('sliders')}</button><button class="icon-btn" data-act="notif" aria-label="Obaveštenja${nn?', novih: '+nn:''}">${ic('bell')}${nn?`<span class="nb">${nn}</span>`:''}</button>
   </div></header>
   ${banner}
   <button class="hero" data-act="tab" data-v="stat" aria-label="Otvori statistiku">
@@ -996,10 +1015,11 @@ function toggleAg(k){
   else if(x.type==='naplata'){return x.done?openSheet(SH.charge({id:x.chargeId})):openSheet(SH.pay({charge:x.chargeId}))}
   else{const r=S.reminders.find(z=>z.id===x.remId);r.done=!r.done;r.doneDate=r.done?TODAY:null;toast(r.done?'Urađeno':'Vraćeno')}
   commit();
+  const n=$('#sheet [data-notif]');if(n)n.outerHTML=notifHtml();
 }
 function openAg(k){
   const x=AG.get(k);if(!x)return;
-  if(x.type==='faktura'){U.client=x.clientId;go()}
+  if(x.type==='faktura'){closeSheet();U.client=x.clientId;go()}
   else if(x.type==='rashod')openSheet(SH.exp({id:x.expId,m:x.m}));
   else if(x.type==='naplata')openSheet(SH.charge({id:x.chargeId}));
   else openSheet(SH.rem({id:x.remId}));
@@ -1092,6 +1112,7 @@ $('#lock').addEventListener('click',e=>{
 
 const A={
   tab:d=>{U.tab=d.v;U.client=null;closeSheet();go()},
+  notif:()=>{const html=notifHtml();S.notif={day:TODAY,keys:notifItems().map(x=>x.key)};commit();openSheet(html)},
   daily:()=>{U.tab='rokovnik';U.seg='pregled';U.client=null;closeSheet();go()},
   cfgo:d=>{U.tab='klijenti';U.client=null;U.cf=d.v;go()},
   settheme:d=>{S.theme=d.v||null;applyTheme();commit()},

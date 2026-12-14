@@ -431,7 +431,7 @@ try{S=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!S||!Array.isArray(S.clients)){S=blank();FIRST=true}else S=migrate(S);
 ensureCharges(S);
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Čuvanje nije uspelo')}};
-let U={tab:FIRST?'welcome':'home',client:null,cf:'svi',q:'',seg:'pregled',sm:CUR,em:CUR,fs:'prihodi',fr:'real',fm:CUR,cm:CUR,cd:TODAY};
+let U={tab:FIRST?'welcome':'home',client:null,cf:'svi',q:'',seg:'pregled',sm:CUR,em:CUR,fs:'rashodi',fr:'dolazi',fm:CUR,cm:CUR,cd:TODAY};
 const qp=new URLSearchParams(location.search).get('v');
 if(!FIRST&&qp==='danas'){U.tab='rokovnik';U.seg='pregled'}
 
@@ -736,11 +736,11 @@ function payRows(m){
 const mdOpen=d=>Math.max(0,r2(d.amount-sum(d.payments||[],p=>p.amount)));
 function viewFin(){
   const segb=(act,cur,opts,cls='')=>`<div class="seg ${cls}">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const inc=U.fs==='prihodi';if(inc&&U.fr==='moja')U.fr='real';
+  const inc=U.fs==='prihodi';if(inc&&U.fr==='moja')U.fr='dolazi';
   const real=U.fr==='real',moja=U.fr==='moja';
   const btn=inc?`<button class="btn sm" data-act="sheet" data-v="pay">${ic('plus')} Uplata</button>`:moja?`<button class="btn sm" data-act="sheet" data-v="mydebt">${ic('plus')} Dugovanje</button>`:`<button class="btn sm" data-act="sheet" data-v="exp">${ic('plus')} Rashod</button>`;
   const head=`<div class="ph"><h1>Finansije</h1>${btn}</div>
-  ${segb('fseg',U.fs,[['prihodi','Prihodi'],['rashodi','Rashodi']])}${segb('fsub',U.fr,inc?[['real','Realizovani'],['dolazi','Predstojeći']]:[['real','Realizovani'],['dolazi','Predstojeći'],['moja','Moja dugovanja']],'sub')}`;
+  ${segb('fseg',U.fs,[['rashodi','Rashodi'],['prihodi','Prihodi']])}${segb('fsub',U.fr,inc?[['dolazi','Predstojeći'],['real','Realizovani']]:[['dolazi','Predstojeći'],['real','Realizovani'],['moja','Moja dugovanja']],'sub')}`;
   const grp=(t,list,row,amt,cls='')=>list.length?`<div class="grp ${cls}"><span>${t}</span><span>${amt}</span></div><div class="card">${list.map(row).join('')}</div>`:'';
   const endM=dayIn(CUR,31),mon=cap(mName(CUR));
   /* istorija: prethodni meseci, dodir otvara mesec */
@@ -1151,7 +1151,7 @@ $('#lock').addEventListener('click',e=>{
 });
 
 const A={
-  tab:d=>{U.tab=d.v;U.client=null;closeSheet();go()},
+  tab:d=>{if(d.v==='fin'){U.fs='rashodi';U.fr='dolazi'}U.tab=d.v;U.client=null;closeSheet();go()},
   notif:()=>{const html=notifHtml();S.notif={day:TODAY,keys:notifItems().map(x=>x.key)};commit();openSheet(html)},
   daily:()=>{U.tab='rokovnik';U.seg='pregled';U.client=null;closeSheet();go()},
   cfgo:d=>{U.tab='klijenti';U.client=null;U.cf=d.v;go()},
@@ -1165,7 +1165,7 @@ const A={
   backc:()=>{U.client=null;go()},
   cf:d=>{U.cf=d.v;render()},
   aseg:d=>{U.seg=d.v;render()},
-  fseg:d=>{U.fs=d.v;render()},
+  fseg:d=>{U.fs=d.v;U.fr='dolazi';render()},
   fsub:d=>{U.fr=d.v;render()},
   mddel:d=>confirmSheet('Obrisati dugovanje?','Briše se i istorija vraćanja. Ovo ne može da se vrati.','Obriši','mddel2',d.id),
   mddel2:d=>{S.myDebts=S.myDebts.filter(x=>x.id!==d.id);closeSheet();commit();toast('Dugovanje obrisano')},
